@@ -143,7 +143,7 @@ from kicad_ses import import_ses, prune_dangling  # noqa: E402
 sys.path.insert(0, HERE)
 from rp_core import Core  # noqa: E402
 
-REV = 'f13'
+REV = 'f14'
 NAME = 'fp008_board'
 FP = '/usr/share/kicad/footprints/'
 OX, OY = 100.0, 100.0
@@ -556,6 +556,28 @@ for i, tps in enumerate(['BOOT', 'GND', 'RUN', 'DIO', 'CLK']):   # over each tes
     tx_, ty_ = TP_AT.get(TP[i][0], (TPX + TPP * i, TPY))
     text(tps, tx_, ty_ + 1.6, layer=pcbnew.B_SilkS, size=0.8)
     assert inside(tx_ - len(tps) * 0.32, ty_ + 1.6, 0.3) and inside(tx_ + len(tps) * 0.32, ty_ + 1.6, 0.3), tps
+
+# f14: a pin-1 dot on F.SilkS by U6 (RP2354A) and Y106 (the crystal): the copied footprints have no silk, and JLC
+# held SMT026112763287 (f13) to ask both parts' polarity (2026-11-28). Board offsets from pad 1 (y up), found by a
+# search for the most room near pad 1: U6's at the chip's corner past pin 1 (left of the top row, above the left
+# column; C113 is 0.1 off the corner straight out), Y106's above pad 1 (the crystal turned -90, pad 1 at the top left).
+# The dot is part of the footprint; kept PIN1_CLR off every pad on F.
+PIN1_DOT = {'U6': (-0.35, 0.65), 'Y106': (-0.2, 1.15)}
+PIN1_R, PIN1_CLR = 0.2, 0.15
+for ref_, (dx_, dy_) in PIN1_DOT.items():
+    fp_ = next(f for f in b.GetFootprints() if f.GetReference() == ref_)
+    p1 = next(p for p in fp_.Pads() if p.GetNumber() == '1')
+    px_, py_ = xy(p1.GetPosition())
+    cx_, cy_ = px_ + dx_, py_ + dy_
+    g = pcbnew.FP_SHAPE(fp_); g.SetShape(pcbnew.SHAPE_T_CIRCLE); g.SetFilled(True); g.SetLayer(pcbnew.F_SilkS)
+    g.SetWidth(mm(0.1)); g.SetStart(P(cx_, cy_)); g.SetEnd(P(cx_ + PIN1_R - 0.05, cy_)); g.SetLocalCoord(); fp_.Add(g)
+    for f in b.GetFootprints():
+        if f.IsFlipped():
+            continue
+        for p in f.Pads():
+            L, T_, Rr, B_ = box(p.GetBoundingBox())
+            d_ = math.hypot(max(L - cx_, 0, cx_ - Rr), max(T_ - cy_, 0, cy_ - B_))
+            assert d_ >= PIN1_R + PIN1_CLR, (ref_, 'pin-1 dot on', f.GetReference(), p.GetNumber(), round(d_, 2))
 
 
 def stitch(b, pitch=2.5, clr=0.25):
