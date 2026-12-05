@@ -129,6 +129,16 @@ f13 (2026-11-27, user: the FP008 goes on a monitor's top on a clip mount -- spri
   freerouting (the first run's .ses kept) left U6's pin 6 (1V1), U5's 5V and SWDIO: HAND_ABS, fixed wiring. SWDIO (pin 25)
   is boxed in by SWCLK's and RUN's escapes and the core's 0.6 1V1 track on B: a via in under the chip (in the 3V3 ring),
   on B down right of RUN to TP4, taken out of the row to (13.0, -13.0) (TP_AT).
+f15 (2026-12-05, user on f13's real board: only self-tapping screws go into the module, the 2.4 holes were too small,
+  tracks ran 0.4 off H2's / H3's edge and the pour 0.25 off every hole's, and A a hair narrow): H1..H4 drilled HOLE_D 3.4
+  at (+-18.4, +-12.5) (A 36.8), and no tracks, vias or pours (F and B) within HOLE_CU 4.0 of their centres (the parts'
+  courtyards and pads stay KEEP 3.5: the copied core's R108 / L106 pads are 3.89 / 3.96 off H4): keepout rule areas (also in the DSN) and asserted. H3's ring meets the B.Cu keepout under the
+  crystal, so TP3 / TP4 / TP5 (RUN / SWDIO / SWCLK) moved from the row to a column right of the core past the bracket's
+  band (x 25.0, TP_AT; SWDIO's hand route on B gone, only its escape and via kept), and the core (RP) 1.0 left and 0.6
+  down: R107 / R108's outer pads (USB D+ / D-) were boxed in under H4's ring (D- now drops to them by a via between R108
+  and the ring); rerouted (freerouting 2.4.1, the first run kept). Left by it: 5V (J3 pin 1 to J1's side, 3 vias)
+  and U6's pin 11 (3V3), fixed from a grid A* on the routed board (HAND_ABS); C104's GND pad joins the core's GND pour
+  solid (H3's ring cut its spokes).
 Routing comes from freerouting and is kept in fp008_board.ses (the board file itself is always generated):
     python3 build_board.py dsn   # placement only -> .dsn (freerouting 2.4.1 -> .ses)
     python3 build_board.py       # placement + tracks / vias from the .ses -> fp008_board.kicad_pcb
@@ -143,7 +153,7 @@ from kicad_ses import import_ses, prune_dangling  # noqa: E402
 sys.path.insert(0, HERE)
 from rp_core import Core  # noqa: E402
 
-REV = 'f14'
+REV = 'f15'
 NAME = 'fp008_board'
 FP = '/usr/share/kicad/footprints/'
 OX, OY = 100.0, 100.0
@@ -154,13 +164,13 @@ RC = 12.0                                           # corner radius (guess from 
 # f11 (2026-11-26, user's caliper on the real module: A ~36.4..36.9, y ~25): round holes for the supplied nominal 2
 # self-tapping screws (2 x 8 through the bracket and the board). f10's slots (HX0 18.15..HX1 19.0, M3 3.4) are gone;
 # HX0 = HX1 keeps the slot code (SLOTS, hole_d) as a point per hole.
-HX0 = HX1 = 18.35                                   # |x| of a hole's centre (A 36.7)
+HX0 = HX1 = 18.4                                    # |x| of a hole's centre (A 36.8; f15, user: 36.7 a hair narrow)
 HY = 12.5                                           # |y| (the maker's 25)
-HOLE_D = 2.4                                        # M2 loose: a 2.0 screw free for +-0.2
+HOLE_D = 3.4                                        # f15: the self-tapping screws (2.4 was too small, user 2026-12-05)
 SLOT_L = HX1 - HX0 + HOLE_D                         # = HOLE_D: round
 SLOTS = [(sx * HX0, sx * HX1, sy * HY) for sx in (-1, 1) for sy in (-1, 1)]   # (x a, x b, y): the line a centre runs on
 SLOTS = [(min(a, c), max(a, c), y) for a, c, y in SLOTS]
-HOLES = [((a + c) / 2, y) for a, c, y in SLOTS]     # the holes' centres (+-18.35, +-12.5): the footprints' places
+HOLES = [((a + c) / 2, y) for a, c, y in SLOTS]     # the holes' centres (+-18.4, +-12.5): the footprints' places
 
 
 def hole_d(L, T, Rr=None, B=None):
@@ -193,7 +203,8 @@ assert MOUNT[1] - MOUNT_NUT >= BODY_TOP + 0.3, 'the nut over the module'
 assert MOUNT[1] + MOUNT_NUT <= YE - 1.0, 'the nut off the board'
 BAND_CLR = 0.5                                      # bare copper on B off the bracket's band
 BRACKET_Y = 22.0                                    # the bracket (44 long, centred: the holes 25 / 35 apart) ends at |y| 22
-KEEP = 3.5                                          # clear of each screw hole's centre (M3 head 5.5, its boss; f4, f8)
+KEEP = 3.5                                          # parts' courtyards clear of each screw hole's centre (M3 head 5.5, its boss; f4, f8)
+HOLE_CU = 4.0                                       # f15 (user): no tracks, vias, pours (F and B) within this; pads KEEP
 WALL = 1.5                                          # F parts' courtyards off the outline: the module's rear wall (f8; measured 1.4, 2026-11-26: 0.1 to spare)
 
 
@@ -359,7 +370,9 @@ C('C3', '100nF', 'HUB33', 'GND', *hub(21.6, 1.7, 90))
 # rp2350_core.json here, MIT: rp2350_core_LICENSE.txt here). Refs: U1 -> U6, L1 -> L106,
 # X1 -> Y106, Cn / Rn -> C1nn / R1nn.
 RP0 = (-20.7, -0.6)                                 # U6's origin f8..f12 (the left end); HAND below is written for it
-RP = (17.7, 0.5)                                    # f13 (user's placement): the right end, unturned
+RP = (16.7, -0.1)                                   # f13 (user's placement): the right end, unturned; f15: 1.0 left and 0.6 down,
+#   off H3's / H4's HOLE_CU rings (R107 / R108's outer pads, USB D+ / D-, had no way out under H4's: D- drops by a via
+#   between R108 and the ring)
 # f8: the crystal X1 (Y106), its caps C3 / C4 (C103 / C104), XOUT's R2 (R102) and the decoupling C10 / C18 (C110 /
 # C118) re-placed close under the chip's XIN / XOUT pins (the minimal design has the crystal 12.4 below the chip: the
 # core so did not fit beside the windows anywhere; 2026-11-23 user: re-place the crystal's parts only), routed by
@@ -390,6 +403,13 @@ for cx_, cy_ in ((XTAL_BOX[0], XTAL_BOX[2]), (XTAL_BOX[1], XTAL_BOX[2]), (XTAL_B
     q_ = core.P(cx_, cy_); xko.Append(q_.x, q_.y)
 b.Add(xk)
 U6.SetValue('RP2354A')
+# f15: H3's HOLE_CU ring cuts C104's GND pad's spokes on its outer side (starved_thermal): that pad joins the core's GND
+# pour solid, as the 3V3 pour does the RP2354A's pads (rp_core)
+for f_ in b.GetFootprints():
+    if f_.GetReference() == 'C104':
+        for p_ in f_.Pads():
+            if p_.GetNetname() == 'GND':
+                p_.SetZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
 for p in U6.Pads():                                 # f8: the core sits under the left bracket: the exposed pad's thermal
     if p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH:   # vias (GND) tented on B (no bare copper under the bracket)
         ls = p.GetLayerSet(); ls.RemoveLayer(pcbnew.B_Mask); p.SetLayerSet(ls)
@@ -403,7 +423,10 @@ TPX, TPY, TPP = -1.3, -10.3, 2.6                    # f13 (user's placement): a 
 # The module's mounting bracket (metal, 7.5 wide, on the same M3 x 6) lies on B over |x - hole x| <= 3.75 across the whole
 # board (f8, the maker 2026-11-23): no bare copper on B under it but the holes and J1 / J2's shell legs (GND). The row
 # moved +x by 0.45 (TPX -14.0 -> -13.55) to take TP1 out of it (the track ends from f7's .ses still inside the pads)
-TP_AT = {'TP4': (13.0, -13.0)}                      # f13: SWDIO's pad out of the row (HAND_ABS)
+# f15: H3's HOLE_CU ring meets the B.Cu keepout under the crystal (XTAL_BOX), so RUN / SWDIO / SWCLK have no way down to
+# the row (f13 put SWDIO's pad at (13.0, -13.0)): the three go right of the core, a column past the bracket's band (x
+# 25.0), in the order their escapes come out (SWDIO at the top); the labels above each, >= 3.2 apart
+TP_AT = {'TP4': (25.0, -0.6), 'TP3': (25.0, -3.8), 'TP5': (25.0, -7.0)}   # 1.3 off the core's copied GND via (23.6, -4.1)
 for i, (ref, n) in enumerate(TP):
     tx_, ty_ = TP_AT.get(ref, (TPX + TPP * i, TPY))
     t = load('TestPoint.pretty', 'TestPoint_Pad_D1.5mm', ref, n, tx_, ty_)
@@ -513,7 +536,7 @@ for fp in b.GetFootprints():                        # every pad (F and B, the te
         continue
     for p in fp.Pads():
         L, T_, Rr, B_ = box(p.GetBoundingBox())
-        assert hole_d(L, T_, Rr, B_) >= KEEP, (fp.GetReference(), p.GetNumber())
+        assert hole_d(L, T_, Rr, B_) >= KEEP, (fp.GetReference(), p.GetNumber())   # f15: R108 / L106 (the copied core) 3.89 / 3.96 off H4
         assert mount_d(L, T_, Rr, B_) >= MOUNT_KEEP, (fp.GetReference(), p.GetNumber(), 'by the mount hole')
 for j in (J1, J2):                                  # f13: each USB-C's opening at the top edge (+y), its pads on the board
     L, T_, Rr, B_ = box(j.GetCourtyard(pcbnew.F_CrtYd).BBox())
@@ -592,7 +615,7 @@ def stitch(b, pitch=2.5, clr=0.25):
         x = X0 + 1.5
         while x < X1 - 1.0:
             q = P(x, y)
-            ok = (inside(x, y, 1.0) and hole_d(x, y) > KEEP and mount_d(x, y) > MOUNT_KEEP + 0.3
+            ok = (inside(x, y, 1.0) and hole_d(x, y) > HOLE_CU + 0.3 and mount_d(x, y) > MOUNT_KEEP + 0.3
                   and not any(c.OutlineCount() and c.Contains(q) for c in crt)
                   and not any(s.Collide(q, mm(r)) for s in items))
             if ok:
@@ -632,7 +655,7 @@ def tie_islands(b, r=0.35, step=0.2):
                 x = bb.GetLeft()
                 while x <= bb.GetRight():
                     q = pcbnew.VECTOR2I(x, y)
-                    if (room(piece, q) and room(other, q) and hole_d(*xy(q)) > KEEP and mount_d(*xy(q)) > MOUNT_KEEP + 0.3
+                    if (room(piece, q) and room(other, q) and hole_d(*xy(q)) > HOLE_CU + 0.35 and mount_d(*xy(q)) > MOUNT_KEEP + 0.3
                             and not any((q - h).EuclideanNorm() < mm(0.9) for h in pth)):
                         if not any(c.OutlineCount() and c.Contains(q) for c in crt):
                             best = q
@@ -666,15 +689,27 @@ HAND_VIA = [('FPTX', -25.2, 1.35)]
 # f13: freerouting left pin 6's 1V1 (its old way to the .ses's via left of C108 is gone) and U5's 5V; fixed in board
 # coordinates (not moved with the core), added after the .ses (the .ses's own escapes end at these): pin 6 straight in to
 # the copied 1V1 via under the chip, the via over U5's pin 5 up to J2's 5V tie on B (width, net, layer, points)
-HAND_ABS = [(0.2, '1V1', 'F', [(14.25, 1.3), (15.55, 1.3)]),
+HAND_ABS = [(0.2, '1V1', 'F', [(13.25, 0.7), (14.55, 0.7)]),          # f15: (-1.0, -0.6) with the core
             (0.5, '5V', 'B', [(-15.5, 23.502), (-15.5, 24.725)]),
+            (0.5, '5V', 'F', [(-15.5, 22.3375), (-15.5, 23.502)]),    # f15: U5's pin 5 up to the via (f13's .ses had it)
+            # f15: R108's outer pad (USB D-) is boxed in under H4's ring: a via between them, freerouting takes D- on
+            # from it. U6's pin 11 (3V3) to the 3V3 ring under the chip (its pour piece was cut off; from a grid A*,
+            # 0.05 grid, clearance 0.13, written out as points)
+            (0.2, 'SDN', 'F', [(16.5, 8.5), (16.6, 8.4), (16.6, 7.775)]),     # D-'s via (SDN_VIA) down to R108
+            (0.2, '3V3', 'F', [(13.25, -1.3), (13.65, -1.3), (14.25, -1.9), (14.25, -2.35), (14.85, -2.95), (15.3, -2.95),
+                               (15.5, -3.15), (15.5, -3.5375)]),
+            # f15: after the .ses (grid A* on the routed board): J1's 5V (C8, the B track up to J1) to the left's (J3 pin 1)
+            (0.5, '5V', 'F', [(-6.075, 13.35), (-7.2, 13.35), (-7.55, 13.7)]),
+            (0.5, '5V', 'B', [(-7.55, 13.7), (-7.55, 16.45), (-7.7, 16.6), (-7.7, 17.15), (-7.3, 17.55)]),
+            (0.5, '5V', 'F', [(-7.3, 17.55), (-7.15, 17.55), (-7.1, 17.6), (-0.15, 17.6), (2.05, 15.4), (10.8, 15.4),
+                              (11.2111, 15.0)]),
             # SWDIO (pin 25) sits between SWCLK and RUN, whose escapes and the core's 0.6 1V1 track on B leave it no way
             # down: in under the chip to a via in the 3V3 ring (a ring: it stays joined round the other sides), on B
             # right of RUN and down beside it to TP4 (taken out of the row: there it is boxed in by SWCLK and RUN)
-            (0.2, 'SWDIO', 'F', [(18.5, -2.95), (18.5, -2.2), (18.7, -1.95)]),
-            (0.2, 'SWDIO', 'B', [(18.7, -1.95), (19.5, -1.95), (19.75, -2.2), (19.75, -8.134), (15.28, -12.604),
-                                 (14.884, -13.0), (13.0, -13.0)])]
-HAND_ABS_VIA = [('SWDIO', 18.7, -1.95)]
+            (0.2, 'SWDIO', 'F', [(17.5, -3.55), (17.5, -2.8), (17.7, -2.55)]),
+            # f15: on B freerouting takes it on from the via to TP4 (the column right of the core, TP_AT)
+            ]
+HAND_ABS_VIA = [('SWDIO', 17.7, -2.55), ('5V', -15.5, 23.502), ('SDN', 16.5, 8.5), ('5V', -7.55, 13.7), ('5V', -7.3, 17.55), ('5V', 11.2111, 15.0)]
 # f12: J3 moved right of the middle; the hand routes from the escapes to J3 (f8..f11) are gone. The escapes go into the
 # DSN as fixed wiring (locked, added in both runs: freerouting does not give fixed wiring back) and freerouting takes
 # FPTX / IRQ / FPRX on from their ends.
@@ -703,15 +738,18 @@ def hand(b):
 
 hand(b)
 os.chdir(HERE)
-for lay in (pcbnew.F_Cu, pcbnew.B_Cu):              # f13: no copper (tracks, vias, pour) within MOUNT_KEEP of the mount
-    k = pcbnew.ZONE(b); k.SetIsRuleArea(True); k.SetDoNotAllowTracks(True); k.SetDoNotAllowVias(True)    # hole, both
-    k.SetDoNotAllowCopperPour(True); k.SetDoNotAllowPads(False); k.SetDoNotAllowFootprints(False)           # layers
-    k.SetLayer(lay); ko = k.Outline(); ko.NewOutline()
-    for i in range(48):
-        t = 2 * math.pi * i / 48
-        q_ = P(MOUNT[0] + MOUNT_KEEP / math.cos(math.pi / 48) * math.cos(t), MOUNT[1] + MOUNT_KEEP / math.cos(math.pi / 48) * math.sin(t))
-        ko.Append(q_.x, q_.y)
-    b.Add(k)
+# f13: no copper (tracks, vias, pour) within MOUNT_KEEP of the mount hole, both layers; f15 (2026-12-05, user on f13's
+# real board: tracks ran 0.4 off H2's / H3's edge, the pour 0.25 off every hole's): none within HOLE_CU of H1..H4 either
+for cx_, cy_, r_ in [(*MOUNT, MOUNT_KEEP)] + [(x_, y_, HOLE_CU) for x_, y_ in HOLES]:
+    for lay in (pcbnew.F_Cu, pcbnew.B_Cu):
+        k = pcbnew.ZONE(b); k.SetIsRuleArea(True); k.SetDoNotAllowTracks(True); k.SetDoNotAllowVias(True)
+        k.SetDoNotAllowCopperPour(True); k.SetDoNotAllowPads(False); k.SetDoNotAllowFootprints(False)
+        k.SetLayer(lay); ko = k.Outline(); ko.NewOutline()
+        for i in range(48):
+            t = 2 * math.pi * i / 48
+            q_ = P(cx_ + r_ / math.cos(math.pi / 48) * math.cos(t), cy_ + r_ / math.cos(math.pi / 48) * math.sin(t))
+            ko.Append(q_.x, q_.y)
+        b.Add(k)
 if 'dsn' in sys.argv[1:]:
     core.keepouts()
 else:
@@ -806,6 +844,10 @@ else:
         u = max(0.0, min(1.0, ((MOUNT[0] - x0_) * dx_ + (MOUNT[1] - y0_) * dy_) / (dx_ * dx_ + dy_ * dy_ or 1)))
         d_ = math.hypot(x0_ + u * dx_ - MOUNT[0], y0_ + u * dy_ - MOUNT[1]) - pcbnew.ToMM(t.GetWidth()) / 2
         assert d_ >= MOUNT_KEEP - 0.01, (t.GetNetname(), t.GetClass(), (x0_, y0_), (x1_, y1_), round(d_, 3), 'by the mount hole')
+        for hx_, hy_ in HOLES:                           # f15: nor within HOLE_CU of a screw hole
+            u = max(0.0, min(1.0, ((hx_ - x0_) * dx_ + (hy_ - y0_) * dy_) / (dx_ * dx_ + dy_ * dy_ or 1)))
+            d_ = math.hypot(x0_ + u * dx_ - hx_, y0_ + u * dy_ - hy_) - pcbnew.ToMM(t.GetWidth()) / 2
+            assert d_ >= HOLE_CU - 0.01, (t.GetNetname(), t.GetClass(), (x0_, y0_), (x1_, y1_), round(d_, 3), 'by a screw hole')
     for z in b.Zones():                                  # nor pour
         if not z.GetIsRuleArea():
             f = z.GetFilledPolysList(z.GetLayer())
@@ -813,6 +855,7 @@ else:
                 for k in range(f.Outline(i).PointCount()):
                     q = f.Outline(i).CPoint(k)
                     assert mount_d(*xy(pcbnew.VECTOR2I(q.x, q.y))) >= MOUNT_KEEP - 0.01, ('pour by the mount hole', z.GetNetname())
+                    assert hole_d(*xy(pcbnew.VECTOR2I(q.x, q.y))) >= HOLE_CU - 0.01, ('pour by a screw hole', z.GetNetname())
     b.Save(f'{NAME}.kicad_pcb')
 LIBS['MountingHole'] = FP + 'MountingHole.pretty'
 with open('fp-lib-table', 'w') as f:
