@@ -891,7 +891,7 @@ def concept_d():
     xi0, xi1 = -17.5, 17.5                     # inside 35: the C6 (19 with its pads) beside the DB9's body (12.7)
     yi0 = 0.0
     # the front, from -y: J6 (HY2.0, opening -y, before the DB9 on +x) and the C6 on -x, its antenna to the front
-    gx = 9.6                                   # J6 in front of the DB9's body (its plug's hole 1.6 off the +x wall)
+    gx = 8.5                                   # J6 in front of the DB9's body, clear of the lid's corner column
     gf = yi0 + 0.3                             # its front 0.3 inside the front wall
     DY = gf + HY20_DEPTH + J6_DB9_B + 15.4     # the DB9's middle (its flange ±15.4 along y)
     bx1 = xi1 - 0.05                           # its flange on the +x wall's inside, its shell out through the wall
@@ -904,7 +904,7 @@ def concept_d():
     d9tails, d9holes, d9desk = db9_tail_holes(bx1, DY)
     d9_x0 = xy_box(d9)[0]                      # the DB9's body's -x end
     # the C6 upright on -x, its antenna to the front (-y), the front wall 0.5 off it; the copper-free antenna area
-    # runs out to the front edge. The Unit NFC on the lid is kept off over the DB9 (+x) away from it
+    # runs out to the front edge. The Unit NFC sits in the middle of the lid (user, 2026-12-18), partly over it
     cx0 = xi0 + 0.3 + C6_PAD
     cx1 = cx0 + C6_W
     cy0 = yi0 + 0.5
@@ -950,7 +950,15 @@ def concept_d():
     inside = [o for n, o in parts if n not in ('DB9 plug', 'USB plug', 'Grove plug')]   # (the plugs are out past the walls)
     # the board goes in from above with everything on it, so the lid's ledges keep off all of it in xy (whatever the
     # height) and the board is notched round them
-    tray, lid, size, screws = shell_and_lid(xi0, xi1, yi0, yi1, wall_cuts, [], Z_IN, keep_clear=inside + [d9shell],
+    # the front-+x corner has no room for a ledge (J6 under it): a column in the corner of the walls for a 4th lid
+    # screw instead (user, 2026-12-18), the lid's hole 1.0 inside the outside's R3
+    kx, ky = xi1 - 0.7, yi0 + 0.6
+    kcol = cyl_z(kx, ky, 1.8, -0.01, Z_IN).union(box(kx, xi1 + 1, yi0 - 1, ky + 1.8, -0.01, Z_IN)) \
+        .union(box(kx - 1.8, xi1 + 1, yi0 - 1, ky, -0.01, Z_IN)).intersect(rbox(xi0 - T_WALL, xi1 + T_WALL, yi0 - T_WALL, yi1 + T_WALL, -1, Z_IN, 3.0))
+    # no locating rim / lid ribs along the +x wall between the column and the DB9 (the rim's end and a rib's end met
+    # there 0.93 thick)
+    rim_off = box(xi1 - 3.0, xi1, ky, DY - DB9_HALF_W, Z_IN - 2.0, Z_IN - 1.7)
+    tray, lid, size, screws = shell_and_lid(xi0, xi1, yi0, yi1, wall_cuts, [], Z_IN, keep_clear=inside + [d9shell, kcol, rim_off],
                                             tht=[d9], floor=[bs], ledge_avoid=[xy_box(o) for o in inside + [d9shell]])
     way = board(ZBT, Z_IN + 1)   # way: what the board sweeps on its way down
     for x, y in screws:
@@ -962,14 +970,21 @@ def concept_d():
             x0, x1 = x - LEDGE_W / 2 - 0.3, x + LEDGE_W / 2 + 0.3
         pcb = pcb.cut(box(x0, x1, y0, y1, ZB - 1, ZBT + 1))
         way = way.cut(box(x0, x1, y0, y1, ZB - 1, Z_IN + 2))
+    knotch = cyl_z(kx, ky, 2.1, ZB - 1, Z_IN + 2).union(box(kx, xi1 + 1, yi0 - 1, ky + 2.1, ZB - 1, Z_IN + 2)) \
+        .union(box(kx - 2.1, xi1 + 1, yi0 - 1, ky, ZB - 1, Z_IN + 2))
+    pcb, way = pcb.cut(knotch), way.cut(knotch)
+    tray = tray.union(kcol).cut(cyl_z(kx, ky, PILOT / 2, Z_IN - LEDGE_H + 1.2, Z_IN + 1))
+    # a pan head there (M2 x 5 self-tapping, head 3.5 on the lid): a countersink this near the corner leaves 0.1 of lid
+    lid = lid.cut(cyl_z(kx, ky, CLEAR / 2, Z_IN - 3, Z_TOP + 1))
+    screws = list(screws) + [(kx, ky)]
     tray = tray.union(bs)
     lid = lid.union(box(xi1, xi1 + T_WALL, DY - D9_SLOT_Y + 0.15, DY + D9_SLOT_Y - 0.15, D9_SLOT_Z, Z_IN + 0.01))
     for x, y, d in d9holes:
         tray = tray.cut(cyl_z(x, y, d / 2, -T_FLOOR - 1, 1))
-    # the Unit NFC on the lid over the DB9 (+x), its Grove end to the front (the cable folds down to J6), on two posts
+    # the Unit NFC on the middle of the lid, its Grove end to the front (the cable folds down to J6), on two posts
     # through its holes, screwed from above (M2 x 8 pan head and washers, as B); NFC_OFF_DB9 over the DB9's top
     xo1 = xi1 + T_WALL
-    nx0, ny0 = xo1 - NFC_W, yi0 - T_WALL
+    nx0, ny0 = (xi0 + xi1) / 2 - NFC_W / 2, yi0 - T_WALL
     Z_NFC = max(Z_TOP + 1.0, DB9_TOP + NFC_OFF_DB9)   # a pad 1.0 at least (thinner fails the 1.0 check)
     nfc_holes = [(nx0 + NFC_W / 2 + s * NFC_HOLE_X, ny0 + NFC_HOLE_Y) for s in (-1, 1)]
     if Z_NFC > Z_TOP:
@@ -1006,7 +1021,7 @@ def concept_d():
     size = (size[0], size[1], Z_NFC + NFC_H + T_FLOOR)
     print('d: inside %.1f x %.1f, the C6 %.2f off the DB9, J6 %.2f off it, the NFC over %.1f of the antenna\'s width; '
           'the DB9\'s tails %.2f over the desk' % (xi1 - xi0, yi1 - yi0, c6_gap, j6_gap, ant_under, d9desk))
-    view = [('shell', f'ふた(平板、M2 皿タッピングで本体の受けに締める。上に Unit NFC を DB9 の上に寄せて載せ、柱 2 本を穴に通して上から M2 × {SCREW_NFC_B:g} で留める)', '#2b2f33', 0.45, 'shell', lid),
+    view = [('shell', f'ふた(平板、M2 皿タッピングで本体の受けに締める。右手前は壁の角の柱に。上に Unit NFC を真ん中に載せ、柱 2 本を穴に通して上から M2 × {SCREW_NFC_B:g} で留める)', '#2b2f33', 0.45, 'shell', lid),
             ('c6', f'ESP32-C6-WROOM-1-N8({C6_W:g} × {C6_L:g} × {C6_H:g}、左の列に縦。アンテナ(手前の {C6_ANT:g}、赤)は手前の壁の側で、その下と手前の縁までは基板の銅なし)。ふたで覆い、外に出るのは USB-C だけ', '#3a3f45', 1, 'mods', c6),
             ('ant', 'C6 のアンテナの位置', '#d23c3c', 1, 'mods', ant),
             ('pcb', 'station 基板 print_d(未作成、外形と穴だけ)', '#1f7a4d', 1, 'mods', pcb_v),
@@ -1016,7 +1031,7 @@ def concept_d():
             ('usbc', 'USB-C(奥の面、口は +y)と 3.3 V の LDO', '#b8bcc2', 1, 'mods', usb_r.union(ldo)),
             ('usb', 'USB-C のプラグ(まっすぐ)', '#24292d', 1, 'mods', usb),
             ('grove', 'J6 Grove(HY2.0、手前の面、口は手前)とプラグ。NFC のケーブルは手前で折り返して挿す', '#c47f0e', 1, 'mods', grove.union(groveplug)),
-            ('nfc', f'Unit NFC(ふたの上、DB9 の上に寄せる。DB9 の上面から {Z_NFC - DB9_TOP:.1f})', '#e8e4da', 1, 'mods', nfc),
+            ('nfc', f'Unit NFC(ふたの上の真ん中。DB9 の上面から {Z_NFC - DB9_TOP:.1f})', '#e8e4da', 1, 'mods', nfc),
             ('lid', '本体(床・壁・基板のボス・ふたのねじの受け・リブ、MJF PA12 で造形)。DB9 の反対(左)の面は閉じる', '#8fa09c', 0.9, 'lid', tray)]
     return view, bad, size, tray, lid, [(x, y) for x, y in screws] if screws and not isinstance(screws[0], tuple) else screws, Z_TOP
 
@@ -1078,7 +1093,7 @@ for key, fn, title in (('a', concept_a, 'A 一列(薄型)'), ('b', concept_b, 'B
         (f'ねじの部品表: M2 × {SCREW_B:g} 皿小ねじ × 5(フード 4、VoiceS3R 1)。組み立て: 基板を床に落とし込み(VoiceS3R の柱の肩に載る)、VoiceS3R を J1 / J2 に挿して床の裏からねじで留める。'
          '指静脈を基板に載せてケーブルを J3 に上から挿し、余りを指静脈の両側面に折り返して、フードをかぶせ、床の裏から 4 本で締める(基板も挟まる)。VoiceS3R のねじは締めすぎない。') if key == 'c' else \
         ('組み立て: 部品の付いた基板を本体に上から落とし込む(DB9 の口の筒は右の壁の上から開いた溝に入る。ふたの受けは部品の真上を避けて基板の切り欠きに入る)→ 床のボス 2 か所に M2 タッピングねじ → '
-         'ふたをかぶせる(ふたの裏の舌が DB9 の溝の上を埋める)→ M2 × 5 の皿タッピングねじ 3 本 → Unit NFC を台に載せて上から 2 本。') if key == 'd' else ''
+         'ふたをかぶせる(ふたの裏の舌が DB9 の溝の上を埋める)→ M2 × 5 の皿タッピングねじ 3 本と、右手前の角の柱へ M2 × 5 のなべタッピングねじ 1 本(角に近く皿穴が作れない)→ Unit NFC を台に載せて上から 2 本。') if key == 'd' else ''
     write_page(f'station-print-{key}', f'案 {title}', view,
                f'Vein Station を 3D 印刷の箱にする試作案 {title}。基板も作り直す前提で、部品の置き場所だけを決めた形。'
                + bom + 'ドラッグで回転、ホイール/ピンチで拡大。', dims,
