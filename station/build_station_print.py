@@ -915,13 +915,15 @@ def concept_d():
     u1 = on(ux1 - 3.2, ux1 + 3.2, uy1 - 2.5, uy1 + 2.5, 0, 1.2)
     # the 0603s, as placed on the board: the column between the C6 and the DB9 (3V3 / EN / GPIO8 / the I2C pull-ups),
     # the MAX3232's pump caps behind it and C5, the USB-C's CC resistors and ESD, the LDO's caps
-    caps = union(on(2.9, 3.7, 14.8, 34.4, 0, 0.9), on(-11.6, -5.1, 38.5, 40.1, 0, 0.9), on(-5.0, -4.2, 35.0, 36.6, 0, 0.9),
-                 on(-11.4, -3.8, 41.3, 44.3, 0, 1.2), on(-1.5, 2.7, 45.2, 46.8, 0, 0.9))
+    caps = union(on(2.9, 3.7, 14.8, 34.4, 0, 0.9), on(-11.6, -5.1, 38.5, 40.1, 0, 0.9), on(-3.6, -2.8, 37.8, 39.4, 0, 0.9),
+                 on(-11.4, -3.8, 41.3, 44.3, 0, 1.2), on(-1.7, 3.2, 44.0, 44.8, 0, 0.9),           # (v0.95: R10 / R11)
+                 on(0.45, 1.25, 27.0, 34.5, 0, 0.9),                                                # C13..C15 (the hub's)
+                 on(PD.U3_XY[0] - 0.8, PD.U3_XY[0] + 0.8, PD.U3_XY[1] - 6.0, PD.U3_XY[1] - 3.1, 0, 0.9))   # C7 / C8
     # the back strip: the USB-C (opening +y on the back wall) on -x, the LDO beside it, R8 / R9 (0 ohm for SW1) behind the DB9
     ux = PD.USB_X                              # (its plug's hole 2.9 off the -x wall: nearer left a 0.4 sliver at the corner)
     usb_r = on(ux - USBC_W / 2, ux + USBC_W / 2, PD.USB_FRONT - USBC_L, PD.USB_FRONT, 0, USBC_H)
     ldo = on(PD.U3_XY[0] - 1.5, PD.U3_XY[0] + 1.5, PD.U3_XY[1] - 1.5, PD.U3_XY[1] + 1.5, 0, 1.2)
-    sw1 = union(*[on(x - 0.8, x + 0.8, y - 0.4, y + 0.4, 0, 0.5) for x, y in (PD.R8_XY, PD.R9_XY)])
+    sw1 = on(PD.U4_XY[0] - 2.0, PD.U4_XY[0] + 2.0, PD.U4_XY[1] - 2.0, PD.U4_XY[1] + 6.0, 0, 1.0)   # the USB hub (U4) and its crystal (v0.95)
     zc = ZBT + USBC_H / 2
     usb = box(ux - USBC_PLUG[0] / 2, ux + USBC_PLUG[0] / 2, yi1 + 0.5, yi1 + 20.0, zc - USBC_PLUG[1] / 2, zc + USBC_PLUG[1] / 2)
     grove, groveplug = grove_at(gx, gf, 'y-', ZBT, out=gf - (yi0 - 10.0), back=HY20_DEPTH, w=HY20_W, h=HY20_H)
@@ -946,7 +948,7 @@ def concept_d():
                  box(ux - USBC_PLUG[0] / 2 - 0.3, ux + USBC_PLUG[0] / 2 + 0.3, yi1 - 1, yi1 + 5,
                      zc - USBC_PLUG[1] / 2 - 0.3, zc + USBC_PLUG[1] / 2 + 0.3)]                               # the USB-C plug
     parts = [('DB9', d9), ('DB9 plug', d9plug), ('DB9 tails', d9tails), ('C6', c6), ('SP3232E', u1), ('C / R', caps),
-             ('R8 / R9', sw1), ('USB-C', usb_r), ('LDO', ldo), ('USB plug', usb), ('Grove', grove), ('Grove plug', groveplug)]
+             ('USB hub', sw1), ('USB-C', usb_r), ('LDO', ldo), ('USB plug', usb), ('Grove', grove), ('Grove plug', groveplug)]
     inside = [o for n, o in parts if n not in ('DB9 plug', 'USB plug', 'Grove plug')]   # (the plugs are out past the walls)
     # the board goes in from above with everything on it, so the lid's ledges keep off all of it in xy (whatever the
     # height) and the board is notched round them
@@ -963,7 +965,8 @@ def concept_d():
     way = board(ZBT, Z_IN + 1)   # way: what the board sweeps on its way down
     # the ledges ledges() picked: the board's notches (build_board_d.py) are cut round PD.LID_LEDGES
     got = sorted((round(float(x), 1), round(float(y), 1)) for x, y in screws)
-    assert got == sorted((round(x, 1), round(y, 1)) for x, y in PD.LID_LEDGES), f'the lid\'s ledges moved: {got}'
+    assert not PD.BOARD_NOTCHES or got == sorted((round(x, 1), round(y, 1)) for x, y in PD.LID_LEDGES), \
+        f'the lid\'s ledges moved: {got}'   # (v0.95: the board has no notches, D's case no longer fits it)
     for x, y in screws:
         x0, x1, y0, y1 = PD.ledge_notch(x, y)
         pcb = pcb.cut(box(x0, x1, y0, y1, ZB - 1, ZBT + 1))
@@ -1032,7 +1035,7 @@ def concept_d():
             ('pcb', 'station 基板 print_d(pcb/station_board/build_board_d.py。配置・配線済み、ここでは外形・切り欠き・穴だけ)', '#1f7a4d', 1, 'mods', pcb_v),
             ('db9', 'DB9 オス(右の面、口の筒は右の壁を通って外へ)', '#8a8f96', 1, 'mods', d9.union(d9shell)), ('db9plug', 'DB9 プラグ', '#5c6166', 1, 'mods', d9plug),
             ('u1', 'SP3232E(MAX3232 と同じピン)・C1〜C5・R1 / R2・C6 まわりの C / R(C6 の奥)', '#202326', 1, 'mods', u1.union(caps)),
-            ('sw1', 'R8 / R9(0 Ω、B の SW1 の 1+2 = パススルーに固定。v0.89)', '#c0392b', 1, 'mods', sw1),
+            ('sw1', 'USB ハブ CH334F と水晶(v0.95、カメラ用)', '#c0392b', 1, 'mods', sw1),
             ('usbc', 'USB-C(奥の面、口は +y)と 3.3 V の LDO', '#b8bcc2', 1, 'mods', usb_r.union(ldo)),
             ('usb', 'USB-C のプラグ(まっすぐ)', '#24292d', 1, 'mods', usb),
             ('grove', 'J6 Grove(HY2.0、手前の面、口は手前)とプラグ。NFC のケーブルは手前で折り返して挿す', '#c47f0e', 1, 'mods', grove.union(groveplug)),
@@ -1052,12 +1055,13 @@ def concept_e():
     gx, gf, DY = PD.GX, PD.GF, PD.DY
     bx0, bx1 = PD.BX0, PD.BX1
     pcb = box(bx0, bx1, PD.BY0, PD.BY1, ZB, ZBT).edges('|Z').chamfer(PD.BOARD_CH)
-    for x, y in PD.LID_LEDGES:                 # the board's notches (D's) are there all the same
-        pcb = pcb.cut(box(*PD.ledge_notch(x, y), ZB - 1, ZBT + 1))
-    kx, ky = PD.CORNER
-    kn = PD.CORNER_NOTCH
-    pcb = pcb.cut(cyl_z(kx, ky, kn, ZB - 1, ZBT + 1).union(box(kx, xi1 + 1, yi0 - 1, ky + kn, ZB - 1, ZBT + 1))
-                  .union(box(kx - kn, xi1 + 1, yi0 - 1, ky, ZB - 1, ZBT + 1)))
+    if PD.BOARD_NOTCHES:                       # (D's notches, up to v0.94)
+        for x, y in PD.LID_LEDGES:
+            pcb = pcb.cut(box(*PD.ledge_notch(x, y), ZB - 1, ZBT + 1))
+        kx, ky = PD.CORNER
+        kn = PD.CORNER_NOTCH
+        pcb = pcb.cut(cyl_z(kx, ky, kn, ZB - 1, ZBT + 1).union(box(kx, xi1 + 1, yi0 - 1, ky + kn, ZB - 1, ZBT + 1))
+                      .union(box(kx - kn, xi1 + 1, yi0 - 1, ky, ZB - 1, ZBT + 1)))
     d9, d9shell, d9plug = db9(DY, bx1, 'x+', ZBT, DB9_TOP + 2.6)
     d9tails, d9holes, d9desk = db9_tail_holes(bx1, DY)
     d9_x0 = xy_box(d9)[0]
@@ -1067,14 +1071,21 @@ def concept_e():
     ant = on(cx0, cx1, cy0, cy0 + C6_ANT, C6_H - 0.01, C6_H + 0.01)
     ux1, uy1 = PD.U1_XY
     u1 = on(ux1 - 3.2, ux1 + 3.2, uy1 - 2.5, uy1 + 2.5, 0, 1.2)
-    caps = union(on(2.9, 3.7, 14.8, 34.4, 0, 0.9), on(-11.6, -5.1, 38.5, 40.1, 0, 0.9), on(-5.0, -4.2, 35.0, 36.6, 0, 0.9),
-                 on(-11.4, -3.8, 41.3, 44.3, 0, 1.2), on(-1.5, 2.7, 45.2, 46.8, 0, 0.9))
+    caps = union(on(2.9, 3.7, 14.8, 34.4, 0, 0.9), on(-11.6, -5.1, 38.5, 40.1, 0, 0.9), on(-3.6, -2.8, 37.8, 39.4, 0, 0.9),
+                 on(-11.4, -3.8, 41.3, 44.3, 0, 1.2), on(-1.7, 3.2, 44.0, 44.8, 0, 0.9),           # (v0.95: R10 / R11)
+                 on(0.45, 1.25, 27.0, 34.5, 0, 0.9),                                                # C13..C15 (the hub's)
+                 on(PD.U3_XY[0] - 0.8, PD.U3_XY[0] + 0.8, PD.U3_XY[1] - 6.0, PD.U3_XY[1] - 3.1, 0, 0.9))   # C7 / C8
     ux = PD.USB_X
     usb_r = on(ux - USBC_W / 2, ux + USBC_W / 2, PD.USB_FRONT - USBC_L, PD.USB_FRONT, 0, USBC_H)
     ldo = on(PD.U3_XY[0] - 1.5, PD.U3_XY[0] + 1.5, PD.U3_XY[1] - 1.5, PD.U3_XY[1] + 1.5, 0, 1.2)
-    r89 = union(*[on(x - 0.8, x + 0.8, y - 0.4, y + 0.4, 0, 0.5) for x, y in (PD.R8_XY, PD.R9_XY)])
+    r89 = on(PD.U4_XY[0] - 2.0, PD.U4_XY[0] + 2.0, PD.U4_XY[1] - 2.0, PD.U4_XY[1] + 6.0, 0, 1.0)   # the USB hub (U4) and its crystal (v0.95)
     zc = ZBT + USBC_H / 2
     usb = box(ux - USBC_PLUG[0] / 2, ux + USBC_PLUG[0] / 2, yi1 + 0.5, yi1 + 20.0, zc - USBC_PLUG[1] / 2, zc + USBC_PLUG[1] / 2)
+    # v0.95: J5 (the hub's port for a camera) right of J1, and its plug
+    u5 = PD.J5_X
+    usb_r = usb_r.union(on(u5 - USBC_W / 2, u5 + USBC_W / 2, PD.USB_FRONT - USBC_L, PD.USB_FRONT, 0, USBC_H))
+    usb5 = box(u5 - USBC_PLUG[0] / 2, u5 + USBC_PLUG[0] / 2, yi1 + 0.5, yi1 + 20.0, zc - USBC_PLUG[1] / 2, zc + USBC_PLUG[1] / 2)
+    assert u5 - ux >= USBC_PLUG[0] + 0.5, 'the two USB-C plugs side by side'
     grove, groveplug = grove_at(gx, gf, 'y-', ZBT, out=gf - (yi0 - 10.0), back=HY20_DEPTH, w=HY20_W, h=HY20_H)
     # the cover: over x xo0..CXR (its right edge 0.3 short of the DB9's body), its underside over J6 (which runs in
     # under its right edge); walls on -x, the front and the back, standing on the floor round the board
@@ -1088,7 +1099,7 @@ def concept_e():
     COL_R = 2.2                                # the cover's columns down onto the board round H1 / H2 (parts 2.4 off)
     # the third screw's lug at the front -x corner, out past the corner (user, 2026-12-18: off J6's plug, which it
     # left 0.15 at the front wall's right end); it stays off the board's chamfered corner and the C6
-    LUG, LUG_R = (xo0 + 0.3, yo0 + 0.3), 2.4
+    LUG, LUG_R = (xo0 + 0.4, yo0 + 0.4), 2.4
     lugcol = cyl_z(*LUG, LUG_R, -0.5, Z_IN)      # (from inside the floor: coplanar bottoms left inner faces)
     tray = rbox(xo0, xo1, yo0, yo1, -T_FLOOR, 0, 3.0).union(cyl_z(*LUG, LUG_R, -T_FLOOR, 0)).union(lugcol)
     ribs = rib_grid(xi0, xi1, yi0, yi1, -0.01, ZB, [bb_xy(d9tails, 1.0), bb_xy(lugcol, 1.0)] +
@@ -1125,8 +1136,8 @@ def concept_e():
         cover = cover.cut(cyl_z(x, y, 2.1, Z_TOP - CB, Z_TOP + 1))
     assert -T_FLOOR < Z_TOP - CB - SCREW_E < 0, 'the screw\'s tip in the floor'
     assert Z_TOP - SCREW_E > -T_FLOOR, 'the lug\'s screw out under the floor'
-    # the USB-C plug's hole in the back wall
-    cover = cover.cut(box(ux - USBC_PLUG[0] / 2 - 0.3, ux + USBC_PLUG[0] / 2 + 0.3, yi1 - 1, yo1 + 1,
+    # the USB-C plugs' hole in the back wall: J1's and J5's as one (a 0.5 web between two would be too thin)
+    cover = cover.cut(box(ux - USBC_PLUG[0] / 2 - 0.3, u5 + USBC_PLUG[0] / 2 + 0.3, yi1 - 1, yo1 + 1,
                           zc - USBC_PLUG[1] / 2 - 0.3, zc + USBC_PLUG[1] / 2 + 0.3))
     # the cover's ribs (JLC3DP: against warping) under its roof, clear of J6 and the posts
     lr = rib_grid(xi0 + 0.5, CXR - 0.5, yi0 + 0.5, yi1 - 0.5, Z_IN - RIB_LID, Z_IN + 0.01,
@@ -1157,7 +1168,7 @@ def concept_e():
         nfc = nfc.cut(cyl_z(x, y, NFC_HOLE_D / 2, Z_NFC - 1, Z_NFC + NFC_H + 1))
     assert NFC_UP >= 1.3 + 0.3, 'the NFC on the screw heads'   # (pan head 1.3)
     parts = [('DB9', d9.union(d9shell)), ('DB9 plug', d9plug), ('DB9 tails', d9tails), ('C6', c6), ('SP3232E', u1),
-             ('C / R', caps), ('R8 / R9', r89), ('USB-C', usb_r), ('LDO', ldo), ('USB plug', usb), ('Grove', grove),
+             ('C / R', caps), ('USB hub', r89), ('USB-C', usb_r), ('LDO', ldo), ('USB plug', usb), ('USB plug 2', usb5), ('Grove', grove),
              ('Grove plug', groveplug), ('NFC', nfc)]
     bad = check((tray.cut(bs), cover), parts)
     pcb_v = pcb
@@ -1180,16 +1191,16 @@ def concept_e():
             ('pcb', 'station 基板 print_d(D と同じ、v0.91)', '#1f7a4d', 1, 'mods', pcb_v),
             ('db9', 'DB9 オス(右の面。カバーなし)', '#8a8f96', 1, 'mods', d9.union(d9shell)), ('db9plug', 'DB9 プラグ', '#5c6166', 1, 'mods', d9plug),
             ('u1', 'SP3232E・C / R', '#202326', 1, 'mods', u1.union(caps)),
-            ('sw1', 'R8 / R9(0 Ω)', '#c0392b', 1, 'mods', r89),
-            ('usbc', 'USB-C(奥の面)と LDO', '#b8bcc2', 1, 'mods', usb_r.union(ldo)),
-            ('usb', 'USB-C のプラグ', '#24292d', 1, 'mods', usb),
+            ('sw1', 'USB ハブ CH334F と水晶(v0.95、カメラ用)', '#c0392b', 1, 'mods', r89),
+            ('usbc', 'USB-C 2 つ(奥の面、左 J1 = PC、右 J5 = カメラ、v0.95 の USB ハブ CH334F から)と LDO', '#b8bcc2', 1, 'mods', usb_r.union(ldo)),
+            ('usb', 'USB-C のプラグ(左が PC、右がカメラ)', '#24292d', 1, 'mods', usb.union(usb5)),
             ('grove', 'J6 Grove(手前、カバーの右の縁の下)とプラグ', '#c47f0e', 1, 'mods', grove.union(groveplug)),
             ('nfc', 'Unit NFC(カバーの上、C6 のアンテナの後ろから奥の面まで)', '#e8e4da', 1, 'mods', nfc),
             ('lid', '床(基板のボス・基板を受けるリブ、MJF PA12)。DB9 の側に壁なし', '#8fa09c', 0.9, 'lid', tray)]
     return view, bad, size, tray, cover, screws, Z_TOP
 
 
-VEIN_NOTE['d'] = '指静脈なし(B から外した)。フードも無く、壁で囲った箱とふた。C6 はふたで覆い、外に出るのは USB-C・DB9・NFC の Grove だけ。VoiceS3R の PORT.A(Grove)と音声は無い。'
+VEIN_NOTE['d'] = '(v0.95 からの基板 print_d には合わない: 基板の切り欠きを無くし USB ハブを載せた。今の箱は案 E)指静脈なし(B から外した)。フードも無く、壁で囲った箱とふた。C6 はふたで覆い、外に出るのは USB-C・DB9・NFC の Grove だけ。VoiceS3R の PORT.A(Grove)と音声は無い。'
 VEIN_NOTE['e'] = '指静脈なし。D と同じ基板で、カバーは左半分(C6・RS-232 の IC・USB-C)だけ。DB9・J6 の側は B の右の列と同じく壁もふたも無い。'
 RIB_SHOWN = {'a': RIB_FLOOR, 'b': ZB, 'c': ZB, 'd': RIB_FLOOR, 'e': ZB}   # the floor ribs' height in the table (B: up to the board)
 out = os.path.join(ROOT, 'station')
