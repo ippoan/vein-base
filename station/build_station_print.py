@@ -1108,19 +1108,26 @@ def concept_e():
     # the front wall stops 0.2 short of the floor's lug column (no sliver between them and the cover's right edge)
     cover = cover.cut(box(LUG[0] - LUG_R - 0.2, CXR + 1, yo0 - 5, yi0 + 0.01, -1, Z_IN)).cut(cyl_z(*LUG, LUG_R + 0.2, -1, Z_IN))
     cover = cover.union(cyl_z(*LUG, LUG_R, Z_IN, Z_TOP))         # the lug's cap
+    # M2 x 10 pan head self-tapping (JLCMC's ST2 comes in 4 / 10 / 14, no 12; 14 would come out under the floor):
+    # over H1 / H2 the heads sink CB into the cover (under the NFC anyway), so the tips reach 0.6 into the floor
+    # (2.6 into the boss and the floor); the column flares to COL_R2 over the parts near it (all under 1.5) so the
+    # counterbore keeps 1.0 round it. The lug's screw from the cover's top into the floor's column, its head on top
+    SCREW_E, CB, COL_R2 = 10.0, 2.0, 3.1
     for x, y in holes:
-        cover = cover.union(cyl_z(x, y, COL_R, ZBT, Z_IN + 0.01))
+        cover = cover.union(cyl_z(x, y, COL_R, ZBT, Z_IN + 0.01)).union(cyl_z(x, y, COL_R2, ZBT + 1.5, Z_IN + 0.01))
     screws = list(holes) + [LUG]
-    for x, y in screws:                        # M2 x 12 from the cover's top: its tip 0.6 into the floor
+    for x, y in screws:
         cover = cover.cut(cyl_z(x, y, CLEAR / 2, ZBT - 1, Z_TOP + 1))
-    SCREW_E = 12.0
-    assert -T_FLOOR < Z_TOP - SCREW_E < 0, 'the screw\'s tip in the floor'
+    for x, y in holes:
+        cover = cover.cut(cyl_z(x, y, 2.1, Z_TOP - CB, Z_TOP + 1))
+    assert -T_FLOOR < Z_TOP - CB - SCREW_E < 0, 'the screw\'s tip in the floor'
+    assert Z_TOP - SCREW_E > -T_FLOOR, 'the lug\'s screw out under the floor'
     # the USB-C plug's hole in the back wall
     cover = cover.cut(box(ux - USBC_PLUG[0] / 2 - 0.3, ux + USBC_PLUG[0] / 2 + 0.3, yi1 - 1, yo1 + 1,
                           zc - USBC_PLUG[1] / 2 - 0.3, zc + USBC_PLUG[1] / 2 + 0.3))
     # the cover's ribs (JLC3DP: against warping) under its roof, clear of J6 and the posts
     lr = rib_grid(xi0 + 0.5, CXR - 0.5, yi0 + 0.5, yi1 - 0.5, Z_IN - RIB_LID, Z_IN + 0.01,
-                  [bb_xy(grove, 0.5)] + [(x - COL_R - 0.5, x + COL_R + 0.5, y - COL_R - 0.5, y + COL_R + 0.5) for x, y in holes] + [bb_xy(usb_r, 0.5)])
+                  [bb_xy(grove, 0.5)] + [(x - COL_R2 - 0.5, x + COL_R2 + 0.5, y - COL_R2 - 0.5, y + COL_R2 + 0.5) for x, y in holes] + [bb_xy(usb_r, 0.5)])
     if lr is not None:
         cover = cover.union(lr)
     # the Unit NFC on the cover: its right side 0.1 short of the DB9's body, its back end at the back face, its front
@@ -1162,7 +1169,7 @@ def concept_e():
     size = (xo1 - xo0, (yo1 - yo0) + (yo0 - (LUG[1] - LUG_R - 1.2)), max(Z_NFC + NFC_H, DB9_TOP) + T_FLOOR)
     print('e: the cover x %.1f..%.1f, its top %.1f over the floor; the NFC %.2f behind the antenna, %.2f off the DB9; '
           'the DB9\'s tails %.2f over the desk' % (xo0, CXR, Z_TOP, ny0 - (cy0 + C6_ANT), d9_x0 - nx1, d9desk))
-    view = [('shell', f'カバー(左半分だけ。C6・RS-232 の IC・USB-C を覆う。上から M2 × 12 なべタッピング 3 本: 基板の H1 / H2 の上の柱を通って基板ごと床のボスへ 2 本(頭は NFC の下)、手前の耳の床の柱へ 1 本。上に Unit NFC を高さ 1.6 の台 4 つに載せ、柱 2 本と M2 × {SCREW_NFC_B:g} で)', '#2b2f33', 0.45, 'shell', cover),
+    view = [('shell', f'カバー(左半分だけ。C6・RS-232 の IC・USB-C を覆う。上から M2 × 10 なべタッピング 3 本: 基板の H1 / H2 の上の柱を通って基板ごと床のボスへ 2 本(頭は NFC の下)、手前の耳の床の柱へ 1 本。上に Unit NFC を高さ 1.6 の台 4 つに載せ、柱 2 本と M2 × {SCREW_NFC_B:g} で)', '#2b2f33', 0.45, 'shell', cover),
             ('c6', f'ESP32-C6-WROOM-1-N8(アンテナは手前、赤)。カバーで覆う', '#3a3f45', 1, 'mods', c6),
             ('ant', 'C6 のアンテナの位置(NFC はその後ろから)', '#d23c3c', 1, 'mods', ant),
             ('pcb', 'station 基板 print_d(D と同じ、v0.91)', '#1f7a4d', 1, 'mods', pcb_v),
@@ -1209,7 +1216,7 @@ for key, fn, title in (('a', concept_a, 'A 一列(薄型)'), ('b', concept_b, 'B
         dims[0] = ('外形', '%.1f × %.1f × %.1f(幅 × 奥行 × 高さ、NFC / DB9 の上面まで。手前の耳を含む)' % size)
         dims[1] = ('体積', '%.1f cm³(床 + カバー)' % vol)
         dims[4] = ('基板', 'station 基板 print_d(D と同じ v0.91)。カバーの柱 2 本が基板の H1 / H2 を上から押さえ、カバーの上からのねじが基板を通って床のボスに締まる(基板だけのねじは無い)。床のリブ(基板の裏まで)が受ける。DB9・J6 の側は壁なし')
-        dims[6] = ('カバー', 'M2 × 12 なべタッピング × 3、どれもカバーの上から(H1 / H2 は基板ごと床のボスへ、手前の耳は床の柱へ。先は床の中 0.6)。位置: '
+        dims[6] = ('カバー', 'M2 × 10 なべタッピング × 3、どれもカバーの上から(H1 / H2 は頭をカバーに 2.0 沈めて基板ごと床のボスへ、手前の耳は床の柱へ。先は床の中)。位置: '
                              + ', '.join(f'({x:.1f}, {y:.1f})' for x, y in screws))
     if key == 'd':        # D: one kind of screw (v0.90)
         dims[4] = ('基板', 'station 基板 print_d(pcb/station_board/build_board_d.py、配置・配線済み)。床のボス 2 か所(高さ 2)に M2 × 5 なべタッピングねじで留める(下穴は床まで抜けて 3.4 かかる)。'
@@ -1249,8 +1256,8 @@ for key, fn, title in (('a', concept_a, 'A 一列(薄型)'), ('b', concept_b, 'B
         ('組み立て: 部品の付いた基板を本体に上から落とし込む(DB9 の口の筒は右の壁の上から開いた溝に入る。ふたの受けは部品の真上を避けて基板の切り欠きに入る)→ 床のボス 2 か所に M2 × 5 なべタッピングねじ → '
          'ふたをかぶせる(ふたの裏の舌が DB9 の溝の上を埋める)→ M2 × 5 なべタッピングねじ 4 本(壁の受け 3、右手前の角の柱 1)→ Unit NFC を台に載せて上から M2 × 8 なべ小ねじとワッシャー 2 本。'
          'ねじの部品表(1 台): M2 × 5 なべタッピング × 6(v0.90 で 1 種類にそろえた。ふたも基板も)、M2 × 8 なべ小ねじ × 2 + ワッシャー(外径 6)× 2。') if key == 'd' else \
-        ('組み立て: 部品の付いた基板を床に載せる(H1 / H2 をボスに合わせる)→ カバーを左半分にかぶせ、上から M2 × 12 なべタッピング 3 本(2 本は基板ごと床のボスへ)→ Unit NFC をカバーに載せて(Grove の端を手前に)上から M2 × 8 なべ小ねじとワッシャー 2 本、ケーブルを手前へ回して J6 に挿す。'
-         'ねじの部品表(1 台): M2 × 12 なべタッピング × 3、M2 × 8 なべ小ねじ × 2 + ワッシャー × 2。') if key == 'e' else ''
+        ('組み立て: 部品の付いた基板を床に載せる(H1 / H2 をボスに合わせる)→ カバーを左半分にかぶせ、上から M2 × 10 なべタッピング 3 本(2 本は基板ごと床のボスへ)→ Unit NFC をカバーに載せて(Grove の端を手前に)上から M2 × 8 なべ小ねじとワッシャー 2 本、ケーブルを手前へ回して J6 に挿す。'
+         'ねじの部品表(1 台): M2 × 10 なべタッピング × 3、M2 × 8 なべ小ねじ × 2 + ワッシャー × 2。') if key == 'e' else ''
     write_page(f'station-print-{key}', f'案 {title}', view,
                f'Vein Station を 3D 印刷の箱にする試作案 {title}。基板も作り直す前提で、部品の置き場所だけを決めた形。'
                + bom + 'ドラッグで回転、ホイール/ピンチで拡大。', dims,
