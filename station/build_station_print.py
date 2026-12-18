@@ -932,7 +932,12 @@ def concept_d():
     # the board on two bosses (M2 self-tapping, as A) behind the MAX3232 / caps: the front half has no room for one
     # clear of the parts (the C6, J6, the DB9); the DB9's flange against the +x wall and the floor ribs hold it there
     holes = PD.HOLES
-    bs = bosses(holes)
+    # v0.90 (user: one kind of screw, M2 x 5 pan head self-tapping, for the lid and the board): the board's screws go
+    # 3.4 into the boss and the floor, their pilot through the floor (1.4 into the boss's 1.5 deep pilot before)
+    bs = None
+    for x, y in holes:
+        b_ = cyl_z(x, y, 2.5, 0, ZB)
+        bs = b_ if bs is None else bs.union(b_)
     # the DB9's shell goes out through the +x wall, so its cut is a slot open to the wall's top (the board drops in
     # from above with the DB9 on it); a tongue under the lid fills the slot back down to the old top of the cut
     D9_SLOT_Y, D9_SLOT_Z = DB9_SHELL_W + 0.4, ZBT + 10.9
@@ -970,8 +975,14 @@ def concept_d():
     tray = tray.union(kcol).cut(cyl_z(kx, ky, PILOT / 2, Z_IN - LEDGE_H + 1.2, Z_IN + 1))
     # a pan head there (M2 x 5 self-tapping, head 3.5 on the lid): a countersink this near the corner leaves 0.1 of lid
     lid = lid.cut(cyl_z(kx, ky, CLEAR / 2, Z_IN - 3, Z_TOP + 1))
+    # v0.90: the ledges' screws pan heads too (one kind of screw): their countersinks filled back, a plain hole
+    for x, y in screws:
+        lid = lid.union(cyl_z(x, y, CSK / 2 + 0.05, Z_TOP - (CSK - CLEAR) / 2 - 0.05, Z_TOP)) \
+            .cut(cyl_z(x, y, CLEAR / 2, Z_IN - 3, Z_TOP + 1))
     screws = list(screws) + [(kx, ky)]
     tray = tray.union(bs)
+    for x, y in holes:
+        tray = tray.cut(cyl_z(x, y, PILOT / 2, -T_FLOOR - 1, ZB + 1))
     lid = lid.union(box(xi1, xi1 + T_WALL, DY - D9_SLOT_Y + 0.15, DY + D9_SLOT_Y - 0.15, D9_SLOT_Z, Z_IN + 0.01))
     for x, y, d in d9holes:
         tray = tray.cut(cyl_z(x, y, d / 2, -T_FLOOR - 1, 1))
@@ -1056,6 +1067,11 @@ for key, fn, title in (('a', concept_a, 'A 一列(薄型)'), ('b', concept_b, 'B
             ('ふた', f'M2 皿タッピングねじ × {len(screws)} 本(M2 × 5)で、上から壁の内側の受け({LEDGE_D:g} × {LEDGE_W:g}、高さ {LEDGE_H:g})に締める。'
                      '受けの位置は部品と壁の穴を避けて四隅の近くを自動で選ぶ: ' + ', '.join(f'({x:.1f}, {y:.1f})' for x, y in screws)),
             ('干渉', 'なし' if not bad else ', '.join(bad))]
+    if key == 'd':        # D: one kind of screw (v0.90)
+        dims[4] = ('基板', 'station 基板 print_d(pcb/station_board/build_board_d.py、配置・配線済み)。床のボス 2 か所(高さ 2)に M2 × 5 なべタッピングねじで留める(下穴は床まで抜けて 3.4 かかる)。'
+                           'ふたの受けと右手前の角の柱の所は切り欠いてあり、部品ごと上から落とし込む')
+        dims[6] = ('ふた', 'M2 × 5 なべタッピングねじ × 4 本(壁の内側の受け 3、右手前の角の柱 1。v0.89 までは受けは皿ねじ)で上から締める。位置: '
+                           + ', '.join(f'({x:.1f}, {y:.1f})' for x, y in screws))
     if key == 'b':        # B: a floor and a hood, no walls round the right column, no lid ribs, screwed from below
         dims[0] = ('外形', '%.1f × %.1f × %.1f(幅 × 奥行 × 高さ、VoiceS3R の上面まで。フードは %.1f)' % (size + (z_top + T_FLOOR_B,)))
         dims[1] = ('体積', '%.1f cm³(本体 + フード)' % vol)
@@ -1086,8 +1102,9 @@ for key, fn, title in (('a', concept_a, 'A 一列(薄型)'), ('b', concept_b, 'B
            'NFC を棚に載せて(Grove の端を手前に)柱を穴に通し、上からワッシャーを入れたねじ 2 本で留め、ケーブルを手前で折り返して J6 に挿す。') if key == 'b' else \
         (f'ねじの部品表: M2 × {SCREW_B:g} 皿小ねじ × 5(フード 4、VoiceS3R 1)。組み立て: 基板を床に落とし込み(VoiceS3R の柱の肩に載る)、VoiceS3R を J1 / J2 に挿して床の裏からねじで留める。'
          '指静脈を基板に載せてケーブルを J3 に上から挿し、余りを指静脈の両側面に折り返して、フードをかぶせ、床の裏から 4 本で締める(基板も挟まる)。VoiceS3R のねじは締めすぎない。') if key == 'c' else \
-        ('組み立て: 部品の付いた基板を本体に上から落とし込む(DB9 の口の筒は右の壁の上から開いた溝に入る。ふたの受けは部品の真上を避けて基板の切り欠きに入る)→ 床のボス 2 か所に M2 タッピングねじ → '
-         'ふたをかぶせる(ふたの裏の舌が DB9 の溝の上を埋める)→ M2 × 5 の皿タッピングねじ 3 本と、右手前の角の柱へ M2 × 5 のなべタッピングねじ 1 本(角に近く皿穴が作れない)→ Unit NFC を台に載せて上から 2 本。') if key == 'd' else ''
+        ('組み立て: 部品の付いた基板を本体に上から落とし込む(DB9 の口の筒は右の壁の上から開いた溝に入る。ふたの受けは部品の真上を避けて基板の切り欠きに入る)→ 床のボス 2 か所に M2 × 5 なべタッピングねじ → '
+         'ふたをかぶせる(ふたの裏の舌が DB9 の溝の上を埋める)→ M2 × 5 なべタッピングねじ 4 本(壁の受け 3、右手前の角の柱 1)→ Unit NFC を台に載せて上から M2 × 8 なべ小ねじとワッシャー 2 本。'
+         'ねじの部品表(1 台): M2 × 5 なべタッピング × 6(v0.90 で 1 種類にそろえた。ふたも基板も)、M2 × 8 なべ小ねじ × 2 + ワッシャー(外径 6)× 2。') if key == 'd' else ''
     write_page(f'station-print-{key}', f'案 {title}', view,
                f'Vein Station を 3D 印刷の箱にする試作案 {title}。基板も作り直す前提で、部品の置き場所だけを決めた形。'
                + bom + 'ドラッグで回転、ホイール/ピンチで拡大。', dims,

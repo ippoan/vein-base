@@ -201,6 +201,7 @@ for i, (ref, n) in enumerate(TP):
 J6 = load('vein_base.pretty', 'HY2.0_CAX_HY2.0-4P-WT_1x04-1MP_P2.00mm_Horizontal', 'J6',
           'Grove HY2.0-4P RA (NFC: SDA GPIO4, SCL GPIO5)', L.GX, L.GY, 0)
 wire(J6, {'1': 'GND', '2': '5V', '3': 'SDA', '4': 'SCL', 'MP': 'GND'})
+J6.Reference().SetVisible(False)                   # (it fell on the DB9's fixing hole's ring; B's silk names J6)
 
 # ======== U1 SP3232E (MAX3232's pinout, TSSOP-16) + its caps, behind the C6 ========
 U1 = load('Package_SO.pretty', 'TSSOP-16_4.4x5mm_P0.65mm', 'U1', 'SP3232EEY', *L.U1_XY, 0)
