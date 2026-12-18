@@ -51,6 +51,10 @@ def xy(v):
 # ---- the outline: the rectangle with its corners chamfered, notched under the lid's ledges and round the corner column
 def outline(n=12):
     c = L.BOARD_CH
+    if not L.BOARD_NOTCHES:
+        x0, x1, y0, y1 = L.BX0, L.BX1, L.BY0, L.BY1
+        return [(x0 + c, y0), (x1 - c, y0), (x1, y0 + c), (x1, y1 - c), (x1 - c, y1), (x0 + c, y1), (x0, y1 - c),
+                (x0, y0 + c)]
     x0, x1, y0, y1 = L.BX0, L.BX1, L.BY0, L.BY1
     kx, ky = L.CORNER
     r = L.CORNER_NOTCH
@@ -124,7 +128,8 @@ nc.SetViaDiameter(mm(0.6)); nc.SetViaDrill(mm(0.3))
 
 nets = {}
 for n in ['GND', '5V', '3V3', 'CC1', 'CC2', 'UDP', 'UDN', 'EN', 'IO8', 'BOOT', 'TXD0', 'RXD0', 'TX1', 'RX1', 'SDA', 'SCL',
-          'C1P', 'C1N', 'C2P', 'C2N', 'VP', 'VN', 'TXO', 'RXI', 'D2', 'D3']:
+          'C1P', 'C1N', 'C2P', 'C2N', 'VP', 'VN', 'D2', 'D3', 'C6P', 'C6N', 'J5P', 'J5N', 'CC5A', 'CC5B', 'XI', 'XO',
+          'HUB33']:
     ni = pcbnew.NETINFO_ITEM(b, n); b.Add(ni); nets[n] = ni
 
 LIBS = {}
@@ -173,7 +178,7 @@ def via(net, x, y, locked=False):
 # ======== U6 ESP32-C6-WROOM-1-N8 (datasheet v1.4 table 3-1), turned 180: the antenna to the front ========
 U6 = load('vein_base.pretty', 'ESP32-C6-WROOM-1', 'U6', 'ESP32-C6-WROOM-1-N8', L.UX, L.UY, 180)
 wire(U6, {'1': 'GND', '28': 'GND', '29': 'GND', '2': '3V3', '3': 'EN', '10': 'IO8', '15': 'BOOT',
-          '13': 'UDN', '14': 'UDP', '11': 'TX1', '12': 'RX1', '4': 'SDA', '5': 'SCL', '24': 'RXD0', '25': 'TXD0'})
+          '13': 'C6N', '14': 'C6P', '11': 'TX1', '12': 'RX1', '4': 'SDA', '5': 'SCL', '24': 'RXD0', '25': 'TXD0'})
 ANT_KEEP = (L.C6_X0 - 1.0, L.C6_X0 + L.C6_W + 1.0, L.YI0 - 1.0, L.C6_Y0 + L.C6_ANT)   # x0, x1, y0, y1
 if DSN:                                             # the exposed pad (29) to the B.Cu pour: a via at its middle
     ep = [xy(p.GetPosition()) for p in U6.Pads() if p.GetNumber() == '29']
@@ -206,14 +211,28 @@ J6.Reference().SetVisible(False)                   # (it fell on the DB9's fixin
 # ======== U1 SP3232E (MAX3232's pinout, TSSOP-16) + its caps, behind the C6 ========
 U1 = load('Package_SO.pretty', 'TSSOP-16_4.4x5mm_P0.65mm', 'U1', 'SP3232EEY', *L.U1_XY, 0)
 wire(U1, {'1': 'C1P', '2': 'VP', '3': 'C1N', '4': 'C2P', '5': 'C2N', '6': 'VN', '10': 'GND',
-          '11': 'TX1', '12': 'RX1', '13': 'RXI', '14': 'TXO', '15': 'GND', '16': '3V3'})
+          '11': 'TX1', '12': 'RX1', '13': 'D2', '14': 'D3', '15': 'GND', '16': '3V3'})   # (v0.95: to the DB9 straight)
 for i, (ref, a, c) in enumerate([('C1', 'C1P', 'C1N'), ('C2', 'C2P', 'C2N'), ('C3', 'VP', 'GND'), ('C4', 'VN', 'GND')]):
     C(ref, '100nF', a, c, -11.2 + 1.9 * i, 39.3, 90)
-C('C5', '100nF', '3V3', 'GND', -4.4, 35.8, 90)
+C('C5', '100nF', '3V3', 'GND', -3.2, 38.6, 90)
 
-# ======== R8 / R9 0 ohm (print_b's SW1 at 1+2: passthrough, v0.89) and J4 DB9 male RA on the +x edge ========
-R('R8', '0', 'TXO', 'D3', *L.R8_XY, 0)                 # SW1's 1-8
-R('R9', '0', 'RXI', 'D2', *L.R9_XY, 0)                 # SW1's 2-7
+# ======== U4 CH334F USB 2.0 hub (v0.95, user: a camera on the USB too): up from J1, port 1 the C6, port 2 J5 ========
+# (as fp008_board's: self-powered from 5V, its LDO's 3.3 V on VDD33 = HUB33, a 12 MHz crystal with no load caps)
+U4 = load('Package_DFN_QFN.pretty', 'QFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm', 'U4', 'CH334F', *L.U4_XY, 0)
+wire(U4, {'25': 'GND', '3': 'XO', '4': 'XI', '7': 'C6N', '8': 'C6P', '9': 'J5N', '10': 'J5P',
+          '14': 'UDN', '15': 'UDP', '19': '5V', '20': 'HUB33'})
+if DSN:                                             # its exposed pad (its only GND) to the B.Cu pour
+    hx_, hy_ = L.U4_XY
+    for dx in (-0.7, 0.7):
+        for dy in (-0.7, 0.7):
+            via('GND', hx_ + dx, hy_ + dy)
+Y1 = load('Crystal.pretty', 'Crystal_SMD_3225-4Pin_3.2x2.5mm', 'Y1', '12MHz', L.U4_XY[0], L.U4_XY[1] + 4.7, 0)
+wire(Y1, {'1': 'XI', '3': 'XO', '2': 'GND', '4': 'GND'})
+C('C13', '1uF', '5V', 'GND', L.U4_XY[0] + 3.45, L.U4_XY[1] - 1.5, 90)       # V5
+C('C14', '10uF', 'HUB33', 'GND', L.U4_XY[0] + 3.45, L.U4_XY[1] + 1.5, 90)   # VDD33
+C('C15', '100nF', 'HUB33', 'GND', L.U4_XY[0] + 3.45, L.U4_XY[1] + 4.5, 90)
+
+# ======== J4 DB9 male RA on the +x edge (passthrough: U1's T1OUT to its 3, R1IN from its 2) ========
 J4 = load('Connector_Dsub.pretty', 'DSUB-9_Male_Horizontal_P2.77x2.84mm_EdgePinOffset7.70mm_Housed_MountingHolesOffset9.12mm',
           'J4', 'DB9 male RA (to the alcohol checker)', 0, 0, 90)
 DB9_PIN_FACE = 10.94                                # pin 1's row to the flange's face (the footprint's F.Fab; print_b)
@@ -238,20 +257,27 @@ R('R3', '5.1k', 'CC1', 'GND', -11.0, 42.8, 90)
 R('R4', '5.1k', 'CC2', 'GND', -4.6, 42.8, 90)
 U2 = load('Package_TO_SOT_SMD.pretty', 'SOT-23-6', 'U2', 'USBLC6-2SC6', L.USB_X, 42.8, 0)
 wire(U2, {'1': 'UDP', '6': 'UDP', '3': 'UDN', '4': 'UDN', '2': 'GND', '5': '5V'})
-U3 = load('Package_TO_SOT_SMD.pretty', 'SOT-23-5', 'U3', 'ME6211C33M5G-N', *L.U3_XY, 0)
+U3 = load('Package_TO_SOT_SMD.pretty', 'SOT-23-5', 'U3', 'ME6211C33M5G-N', *L.U3_XY, 0)   # (v0.95: the back-right corner)
 wire(U3, {'1': '5V', '2': 'GND', '3': '5V', '5': '3V3'})
-C('C7', '10uF', '5V', 'GND', -1.1, 46.0, 90)              # 5 V in (and the USB's bulk)
-C('C8', '1uF', '3V3', 'GND', 2.3, 46.0, 90)               # 3.3 V out
-# the USB-C's two 5V pad pairs (A4 / B9, A9 / B4) tied by a via beside each and B.Cu between them (as fp008_board),
+C('C7', '10uF', '5V', 'GND', L.U3_XY[0], L.U3_XY[1] - 3.6, 0)   # 5 V in (and the USB's bulk)
+C('C8', '1uF', '3V3', 'GND', L.U3_XY[0], L.U3_XY[1] - 5.5, 0)   # 3.3 V out
+# ======== J5 USB-C: the hub's port 2 for a camera (v0.95), right of J1 on the back edge; 5 V straight from J1 ========
+J5 = load('Connector_USB.pretty', 'USB_C_Receptacle_HRO_TYPE-C-31-M-12', 'J5', 'USB-C (camera)', L.J5_X, L.USB_Y, 180)
+wire(J5, {**USB_GND, 'A5': 'CC5A', 'B5': 'CC5B', 'A4': '5V', 'A9': '5V', 'B4': '5V', 'B9': '5V',
+          'A6': 'J5P', 'B6': 'J5P', 'A7': 'J5N', 'B7': 'J5N'})
+R('R10', '56k', '5V', 'CC5A', -0.9, 44.4, 0)      # CC1 / CC2 Rp to 5V (a source: default USB power)
+R('R11', '56k', '5V', 'CC5B', 2.4, 44.4, 0)   # (in front of J5, between H2 and the DB9)
+# each USB-C's two 5V pad pairs (A4 / B9, A9 / B4) tied by a via beside each and B.Cu between them (as fp008_board),
 # locked: fixed wiring in the DSN, drawn here in both runs
-(xa, ya), (xb, yb) = (xy(q.GetPosition()) for q in J1.Pads() if q.GetNumber() in ('A4', 'A9'))
-yv = ya - 1.18
-for (x0, y0), (x1, y1), lay in (((xa, ya), (xa, yv), pcbnew.F_Cu), ((xb, yb), (xb, yv), pcbnew.F_Cu),
-                                ((xa, yv), (xb, yv), pcbnew.B_Cu)):
-    t = pcbnew.PCB_TRACK(b); t.SetStart(P(x0, y0)); t.SetEnd(P(x1, y1)); t.SetWidth(mm(0.5))
-    t.SetLayer(lay); t.SetNet(nets['5V']); t.SetLocked(True); b.Add(t)
-for xv in (xa, xb):
-    via('5V', xv, yv, locked=True)
+for j_ in (J1, J5):
+    (xa, ya), (xb, yb) = (xy(q.GetPosition()) for q in j_.Pads() if q.GetNumber() in ('A4', 'A9'))
+    yv = ya - 1.18
+    for (x0, y0), (x1, y1), lay in (((xa, ya), (xa, yv), pcbnew.F_Cu), ((xb, yb), (xb, yv), pcbnew.F_Cu),
+                                    ((xa, yv), (xb, yv), pcbnew.B_Cu)):
+        t = pcbnew.PCB_TRACK(b); t.SetStart(P(x0, y0)); t.SetEnd(P(x1, y1)); t.SetWidth(mm(0.5))
+        t.SetLayer(lay); t.SetNet(nets['5V']); t.SetLocked(True); b.Add(t)
+    for xv in (xa, xb):
+        via('5V', xv, yv, locked=True)
 
 # ======== H1 / H2: M2 self-tapping screws into the floor's bosses ========
 HOLE_D = 2.5          # v0.94 (user): the case E's M2 x 10 (JLCMC ST2) self-tapping screws pass through (2.2 may bite)
@@ -277,7 +303,7 @@ for fp in b.GetFootprints():
     cy_ = fp.GetCourtyard(pcbnew.B_CrtYd if fp.IsFlipped() else pcbnew.F_CrtYd)
     if cy_.OutlineCount() and not ref.startswith('H'):
         x0_, y0_, x1_, y1_ = box(cy_.BBox())
-        if ref == 'J1':
+        if ref in ('J1', 'J5'):
             y1_ = min(y1_, L.BY1 - 0.01)
         if ref == 'U6':                             # its courtyard's front corners reach into the board's chamfers
             x0_, y0_, x1_, y1_ = L.C6_X0, L.C6_Y0, L.C6_X0 + L.C6_W, L.C6_Y0 + L.C6_L   # (the module; its pads below)
@@ -305,8 +331,9 @@ for fp in b.GetFootprints():
                 assert inside(qx, qy, 0.5), (ref, p.GetNumber(), 'pad by the edge', round(qx, 2), round(qy, 2))
         if p.GetNetname() and ref != 'U6':          # only U6's own pads in the antenna's area (J6's MP are outside)
             assert x0_ >= ANT_KEEP[1] or y0_ >= ANT_KEEP[3], (ref, p.GetNumber(), 'in the antenna\'s area')
-x0_, y0_, x1_, y1_ = box(J1.GetCourtyard(pcbnew.F_CrtYd).BBox())
-assert y1_ > L.BY1, 'J1 not at the back edge'
+for j_ in (J1, J5):
+    x0_, y0_, x1_, y1_ = box(j_.GetCourtyard(pcbnew.F_CrtYd).BBox())
+    assert y1_ > L.BY1, (j_.GetReference(), 'not at the back edge')
 fab = [box(s.GetBoundingBox()) for s in J1.GraphicalItems() if s.GetLayer() == pcbnew.F_Fab and s.GetClass() == 'MGRAPHIC']
 front = max(q[3] for q in fab)
 assert abs(front - 0.05 - L.USB_FRONT) < 0.02, ('J1 front', front, L.USB_FRONT)   # (the F.Fab line's half width)
@@ -326,12 +353,13 @@ for i, (ref, n) in enumerate(TP):
     text(['BOOT', 'GND', 'EN', 'TX0', 'RX0'][i], TPX + TPP * i, TPY + 1.6)
 text(f'STATION D v{VER}', -7.5, 15.0)
 text('RS232 PASSTHROUGH', -5.0, 44.5)
-text('(R8 TX-3, R9 RX-2)', -5.0, 43.2)
+text('PC', L.USB_X, 49.0)
+text('CAMERA', L.J5_X, 49.0)
 text('J6 1:G 2:5V 3:SDA 4:SCL', 4.5, 10.0 + 6.0)
 
 # a pin-1 dot on F.SilkS by every part with a pin 1 (U6's is in its footprint): beside pad 1, outward from the
 # part's middle, the first spot 0.15 off every F pad and out of every other part's courtyard (as fp008_board f16)
-PIN1 = ['U1', 'U2', 'U3', 'J6', 'J4']
+PIN1 = ['U1', 'U2', 'U3', 'U4', 'Y1', 'J6', 'J4']
 PIN1_R, PIN1_CLR = 0.2, 0.15
 crt_ = {f.GetReference(): f.GetCourtyard(pcbnew.F_CrtYd) for f in b.GetFootprints() if not f.IsFlipped()}
 for ref_ in PIN1:
@@ -377,12 +405,13 @@ a0x, a1x, a0y, a1y = ANT_KEEP
 rule_area([(a0x, a0y), (a1x, a0y), (a1x, a1y), (a0x, a1y)], (pcbnew.F_Cu, pcbnew.B_Cu))
 # the notches' inner edges: freerouting keeps its clearance off the outer outline only (a track ran 0.26 off the
 # back-left ledge's notch), so no tracks / vias within 0.55 of them
-for x, y in L.LID_LEDGES:
+for x, y in (L.LID_LEDGES if L.BOARD_NOTCHES else []):
     nx0, nx1, ny0, ny1 = L.ledge_notch(x, y)
     rule_area([(nx0 - 0.55, ny0 - 0.55), (nx1 + 0.55, ny0 - 0.55), (nx1 + 0.55, ny1 + 0.55), (nx0 - 0.55, ny1 + 0.55)],
               (pcbnew.F_Cu, pcbnew.B_Cu))
 kr = L.CORNER_NOTCH + 0.55
-rule_area([(L.CORNER[0] + kr * math.cos(math.radians(a_)), L.CORNER[1] + kr * math.sin(math.radians(a_)))
+if L.BOARD_NOTCHES:
+    rule_area([(L.CORNER[0] + kr * math.cos(math.radians(a_)), L.CORNER[1] + kr * math.sin(math.radians(a_)))
            for a_ in range(0, 360, 15)], (pcbnew.F_Cu, pcbnew.B_Cu))
 
 

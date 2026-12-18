@@ -19,7 +19,8 @@ HY20_DEPTH, J6_DB9_B = 9.25, 2.6
 DB9_HALF_W = 15.4                          # the DB9's flange's half length taken for the layout (shapes' 15.425)
 DY = GF + HY20_DEPTH + J6_DB9_B + DB9_HALF_W   # the DB9's middle
 USBC_L = 7.35
-YI1 = DY + DB9_HALF_W + USBC_L + 1.0       # the back: the USB-C behind the DB9's end on -x of it
+BACK_EXTRA = 1.3                           # v0.95: J5's courtyard (the 2nd USB-C, right of J1) clear of the DB9's
+YI1 = DY + DB9_HALF_W + USBC_L + 1.0 + BACK_EXTRA   # the back: the USB-Cs behind the DB9's end
 # the board: inside the walls, its +x edge at the DB9's flange (the shell out through the +x wall), corners chamfered
 BX0, BX1 = XI0 + 0.2, XI1 - 0.05
 BY0, BY1 = YI0 + 0.2, YI1 - 0.2
@@ -35,11 +36,15 @@ U1_XY = (-9.1, 32.3)
 USB_X = C6_X0 + 8.5
 USB_FRONT = YI1 - 0.1
 USB_Y = USB_FRONT - 3.65                   # the footprint's origin (its body 3.65 before it)
-# R8 / R9: 0 ohm for print_b's SW1 at 1+2 (passthrough; v0.89, the switch was an Extended part) behind the DB9
-R8_XY = (7.0, YI1 - 4.0)
-R9_XY = (7.0, YI1 - 6.0)
-# U3 LDO between the USB-C and SW1
-U3_XY = (0.6, YI1 - 3.2)
+# v0.95 (user: a camera on a USB hub, the two USB-Cs side by side): J5, the hub's downstream port, right of J1; the
+# LDO and its caps in the back-right corner; the hub (U4 CH334F, its crystal and caps) behind the C6 on the right of
+# the RS-232 IC. R8 / R9 (v0.89's 0 ohm for SW1) are gone: TXO / RXI are wired to the DB9 straight (passthrough)
+J5_X = USB_X + 13.0                        # (two straight plugs' overmolds, 12.2 wide, side by side)
+U3_XY = (14.0, YI1 - 2.5)
+U4_XY = (-2.6, 29.3)
+# v0.95: the board is a plain rectangle (D's notches under its ledges and round its corner column are gone: the
+# case E has neither; the case D does not fit this board any more)
+BOARD_NOTCHES = False
 # the board's two M2 self-tapping screws into the floor's bosses (the front half has no room clear of the parts)
 HOLES = [(XI0 + 2.8, 40.5), (C6_X0 + C6_W - 1.0, 40.5)]
 # the lid: M2 x 5 countersunk self-tapping screws into ledges on the walls (shapes.ledges() picks them clear of every

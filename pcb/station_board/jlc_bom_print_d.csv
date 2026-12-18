@@ -3,13 +3,15 @@ Comment,Designator,Footprint,LCSC Part #,Note
 "SP3232EEY-L/TR (MaxLinear, RS232 transceiver 3-5.5V, MAX3232's pinout, TSSOP-16)",U1,TSSOP-16_4.4x5mm_P0.65mm,C13482,"Basic part (v0.89: for the MAX3232EIDR C193666, Extended); powered from 3V3; pin 1 by the silk dot; check the rotation in the assembly preview"
 "USBLC6-2SC6 USB ESD (SOT-23-6)",U2,SOT-23-6,C7519,on J1's D+ / D-; pin 1 by the silk dot
 "ME6211C33M5G-N 3.3V 500mA LDO (SOT-23-5)",U3,SOT-23-5,C82942,"Extended part; the C6's BLE TX peaks 130..309 mA; pin 1 (VIN) by the silk dot; check the rotation in the assembly preview"
-"USB-C 16P receptacle (Korean Hroparts TYPE-C-31-M-12)",J1,USB_C_Receptacle_HRO_TYPE-C-31-M-12,C165948,"power and data (the C6's USB Serial/JTAG); on the back (+y) edge, opening +y"
+"USB-C 16P receptacle (Korean Hroparts TYPE-C-31-M-12)","J1,J5",USB_C_Receptacle_HRO_TYPE-C-31-M-12,C165948,"J1 = the PC (power and data, the hub's upstream); J5 = a camera on the hub's port 2 (v0.95), 5V straight from J1; both on the back (+y) edge, openings +y"
 "DB9 male right angle, 4-40 screw lock (Ckmtw D-DMR009PM-D002)",J4,DSUB-9_Male_Horizontal_P2.77x2.84mm_EdgePinOffset7.70mm_Housed_MountingHolesOffset9.12mm,C141880,"THT; flange on the +x board edge, the mating face +x"
 "HY2.0-4P right angle SMD (Grove), CAX HY2.0-4P-WT",J6,HY2.0_CAX_HY2.0-4P-WT_1x04-1MP_P2.00mm_Horizontal,C722729,"Unit NFC: 1 = GND / 2 = 5V / 3 = SDA (GPIO4) / 4 = SCL (GPIO5) (pad 1 takes the Grove black wire, as print_b); opening on the front (-y) edge; the footprint is LCSC / EasyEDA's own (CPL correction 0)"
-"0 ohm 0603","R8,R9",R_0603_1608Metric,C21189,"Basic part (v0.89: for SW1 DSHP04TSGET C40736, Extended): print_b's SW1 at 1+2 = passthrough (R8 TXO -> DB9 3, R9 RXI <- DB9 2)"
-"100nF 50V X7R 0603","C1,C2,C3,C4,C5,C11",C_0603_1608Metric,C14663,Basic part; C1..C5 the MAX3232's; C11 at the C6's 3V3
-"1uF 50V X5R 0603","C8,C12",C_0603_1608Metric,C15849,Basic part; C8 the LDO's output; C12 = the C6's EN delay
-"10uF 10V X5R 0603 (Samsung CL10A106KP8NNNC)","C7,C10",C_0603_1608Metric,C19702,Basic part; C7 the LDO's input (5V); C10 at the C6's 3V3
+"100nF 50V X7R 0603","C1,C2,C3,C4,C5,C11,C15",C_0603_1608Metric,C14663,Basic part; C1..C5 the RS-232 IC's; C11 at the C6's 3V3; C15 the hub's VDD33
+"1uF 50V X5R 0603","C8,C12,C13",C_0603_1608Metric,C15849,Basic part; C8 the LDO's output; C12 = the C6's EN delay; C13 the hub's V5
+"10uF 10V X5R 0603 (Samsung CL10A106KP8NNNC)","C7,C10,C14",C_0603_1608Metric,C19702,Basic part; C7 the LDO's input (5V); C10 at the C6's 3V3; C14 the hub's VDD33
 "4.7k 1% 0603","R1,R2",R_0603_1608Metric,C23162,Basic part; I2C pull-ups for J6 (SDA / SCL to 3V3)
 "5.1k 1% 0603","R3,R4",R_0603_1608Metric,C23186,Basic part; J1 CC1 / CC2 (a sink)
 "10k 1% 0603","R6,R7",R_0603_1608Metric,C25804,Basic part; R6 = the C6's EN pull-up; R7 = GPIO8 pull-up (strap)
+"CH334F USB 2.0 hub (QFN-24 4x4)",U4,QFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm,C5187527,"Extended part (v0.95); self-powered from 5V; upstream J1, port 1 the C6, port 2 J5 (camera); pin 1 by the silk dot"
+"12MHz crystal 20pF SMD3225 (YXC X322512MSB4SI)",Y1,Crystal_SMD_3225-4Pin_3.2x2.5mm,C9002,Basic part; the hub's; no load caps (inside the CH334); pin 1 by the silk dot
+"56k 1% 0603","R10,R11",R_0603_1608Metric,C23206,Basic part; J5 CC1 / CC2 Rp to 5V (default USB power)
