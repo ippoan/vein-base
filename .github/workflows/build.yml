@@ -82,9 +82,10 @@ jobs:
         # SW-130B (station_board_sw130 -> fab/station_sw130/, with a Grove for the NFC, its own BOM), and the printed
         # case A (station_board_print_a -> fab/station_print_a/, sw130's parts and BOM) and B (station_board_print_b ->
         # fab/station_print_b/, sw130's parts with J3 vertical, its own BOM) and C (station_board_print_c ->
-        # fab/station_print_c/, J1 / J2 / J3 only, its own BOM)
+        # fab/station_print_c/, J1 / J2 / J3 only, its own BOM) and D (build_board_d.py -> station_board_print_d ->
+        # fab/station_print_d/, the ESP32-C6 for the VoiceS3R, its own BOM)
         run: |
-          cd pcb/station_board && python3 build_board.py && python3 build_board.py pf && python3 build_board.py sw75 && python3 build_board.py sw130 && python3 build_board.py print_a && python3 build_board.py print_b && python3 build_board.py print_c && cd ../..
+          cd pcb/station_board && python3 build_board.py && python3 build_board.py pf && python3 build_board.py sw75 && python3 build_board.py sw130 && python3 build_board.py print_a && python3 build_board.py print_b && python3 build_board.py print_c && python3 build_board_d.py && cd ../..
           sfab() {  # $1 = board name, $2 = output dir, $3 = BOM
             local B=pcb/station_board/$1.kicad_pcb
             mkdir -p $2/gerber
@@ -103,6 +104,7 @@ jobs:
           sfab station_board_print_a fab/station_print_a jlc_bom_sw130.csv
           sfab station_board_print_b fab/station_print_b jlc_bom_print_b.csv
           sfab station_board_print_c fab/station_print_c jlc_bom_print_c.csv
+          sfab station_board_print_d fab/station_print_d jlc_bom_print_d.csv
 
       - name: Vein Station board DRC
         # silk_edge_clearance: the DB9 footprint's outline silk runs off the board edge; only this board is exempt.
@@ -114,6 +116,7 @@ jobs:
           python3 tools/check_drc.py --board pcb/station_board/station_board_print_a.kicad_pcb --report fab/station_print_a/drc.rpt --ignore silk_edge_clearance
           python3 tools/check_drc.py --board pcb/station_board/station_board_print_b.kicad_pcb --report fab/station_print_b/drc.rpt --ignore silk_edge_clearance
           python3 tools/check_drc.py --board pcb/station_board/station_board_print_c.kicad_pcb --report fab/station_print_c/drc.rpt --ignore silk_edge_clearance
+          python3 tools/check_drc.py --board pcb/station_board/station_board_print_d.kicad_pcb --report fab/station_print_d/drc.rpt --ignore silk_edge_clearance
 
       - name: Build Vein Station ESP boards (KiCad) + DRC
         # the station board with the VoiceS3R's circuit on it (ESP32-S3-WROOM-1, ES8311, NS4150B, mic, speaker), in three
@@ -249,6 +252,7 @@ jobs:
             fab/station_print_a/*
             fab/station_print_b/*
             fab/station_print_c/*
+            fab/station_print_d/*
             fab/station_esp/*
             fab/station_esp_sw/*
             fab/station_esp_sw75/*

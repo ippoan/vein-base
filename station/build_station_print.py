@@ -36,6 +36,7 @@ Coordinates: x across, y along (B: -y = the front, the user's side; C: -y = the 
 import math
 import os
 import cadquery as cq
+import print_d_layout as PD
 from shapes import (ROOT, VER, box, rbox, cyl_z, union, vein_parts, vein_step_box, write_page, shell_and_lid, check,
                     rib_grid, xy_box, xy_overlap, T_WALL, T_FLOOR, T_TOP, LEDGE_D, LEDGE_W, LEDGE_H, RIB_W, RIB_PITCH,
                     RIB_FLOOR, RIB_LID, PILOT, CLEAR, CSK, atom_at, pins, db9, grove_at, grove_hole, VEIN_RECESS,
@@ -888,55 +889,50 @@ SCREW_LID_D = 5.0                             # (the lid's screws: shell_and_lid
 def concept_d():
     Z_IN = DB9_TOP + 0.4                       # the lid's underside 0.4 over the DB9
     Z_TOP = Z_IN + T_TOP
-    xi0, xi1 = -17.5, 17.5                     # inside 35: the C6 (19 with its pads) beside the DB9's body (12.7)
-    yi0 = 0.0
+    # the numbers the board (pcb/station_board/build_board_d.py) uses too are in station/print_d_layout.py (PD)
+    xi0, xi1, yi0, yi1 = PD.XI0, PD.XI1, PD.YI0, PD.YI1   # inside 35: the C6 (19 with its pads) beside the DB9's body
     # the front, from -y: J6 (HY2.0, opening -y, before the DB9 on +x) and the C6 on -x, its antenna to the front
-    gx = 8.5                                   # J6 in front of the DB9's body, clear of the lid's corner column
-    gf = yi0 + 0.3                             # its front 0.3 inside the front wall
-    DY = gf + HY20_DEPTH + J6_DB9_B + 15.4     # the DB9's middle (its flange ±15.4 along y)
-    bx1 = xi1 - 0.05                           # its flange on the +x wall's inside, its shell out through the wall
-    yi1 = DY + 15.4 + USBC_L + 1.0             # the back: the USB-C behind the DB9's end on -x of it
-    bx0 = xi0 + 0.2
+    gx, gf, DY = PD.GX, PD.GF, PD.DY           # J6 (its body's front 2.8 in: its pads clear the corner column's notch)
+    bx0, bx1 = PD.BX0, PD.BX1                  # the DB9's flange on the +x wall's inside, its shell out through the wall
     def board(z0, z1):                         # the board's outline (corners chamfered clear of the walls' inside R1.2)
-        return box(bx0, bx1, yi0 + 0.2, yi1 - 0.2, z0, z1).edges('|Z').chamfer(1.0)
+        return box(bx0, bx1, PD.BY0, PD.BY1, z0, z1).edges('|Z').chamfer(PD.BOARD_CH)
     pcb = board(ZB, ZBT)
     d9, d9shell, d9plug = db9(DY, bx1, 'x+', ZBT, Z_TOP)
     d9tails, d9holes, d9desk = db9_tail_holes(bx1, DY)
     d9_x0 = xy_box(d9)[0]                      # the DB9's body's -x end
     # the C6 upright on -x, its antenna to the front (-y), the front wall 0.5 off it; the copper-free antenna area
     # runs out to the front edge. The Unit NFC sits in the middle of the lid (user, 2026-12-18), partly over it
-    cx0 = xi0 + 0.3 + C6_PAD
+    cx0 = PD.C6_X0
     cx1 = cx0 + C6_W
-    cy0 = yi0 + 0.5
+    cy0 = PD.C6_Y0
     cy1 = cy0 + C6_L
     c6 = on(cx0, cx1, cy0, cy1, 0, C6_H)
     ant = on(cx0, cx1, cy0, cy0 + C6_ANT, C6_H - 0.01, C6_H + 0.01)
     c6_gap = d9_x0 - (cx1 + C6_PAD)
     assert c6_gap >= 1.0, f'the C6\'s pads are {c6_gap:.2f} off the DB9'
     # behind the C6 (on -x of the DB9's body): MAX3232 (SOIC-16 along y), C1..C5 / R1 / R2, the C6's EN / 3V3 parts
-    my0 = cy1 + 1.0
-    mx0 = xi0 + LEDGE_D + 0.3                  # (the -x wall's ledge behind the C6 stays clear of them in xy)
-    u1 = on(mx0, mx0 + 7.0, my0, my0 + 10.4, 0, 1.75)
-    smalls = []
-    for i in range(6):
-        x = mx0 + 9.0 + (i % 2) * 3.6
-        y = my0 + 0.8 + (i // 2) * 2.4
-        smalls.append(on(x, x + 3.0, y, y + 1.5, 0, 0.9))
-    caps = union(*smalls)
+    ux1, uy1 = PD.U1_XY                        # (SOIC-16: the leads 6.0 across, the body 9.9 long)
+    u1 = on(ux1 - 3.0, ux1 + 3.0, uy1 - 4.95, uy1 + 4.95, 0, 1.75)
+    # the 0603s, as placed on the board: the column between the C6 and the DB9 (3V3 / EN / GPIO8 / the I2C pull-ups),
+    # the MAX3232's pump caps behind it and C5, the USB-C's CC resistors and ESD, the LDO's caps
+    caps = union(on(2.9, 3.7, 14.8, 34.4, 0, 0.9), on(-11.6, -5.1, 38.5, 40.1, 0, 0.9), on(-5.0, -4.2, 35.0, 36.6, 0, 0.9),
+                 on(-11.4, -3.8, 41.3, 44.3, 0, 1.2), on(-1.5, 2.7, 45.2, 46.8, 0, 0.9))
     # the back strip: the USB-C (opening +y on the back wall) on -x, the LDO beside it, SW1 behind the DB9 (lid off to set)
-    ux = cx0 + 8.5                             # (its plug's hole 2.9 off the -x wall: nearer left a 0.4 sliver at the corner)
-    usb_r = on(ux - USBC_W / 2, ux + USBC_W / 2, yi1 - 0.1 - USBC_L, yi1 - 0.1, 0, USBC_H)
-    ldo = on(ux + 6.5, ux + 9.5, yi1 - 5.0, yi1 - 1.5, 0, 1.2)
-    sw1x1 = xi1 - LEDGE_D - 0.3                # SW1 on -x of the back-right ledge
-    sw1 = on(sw1x1 - SW1_XY[0], sw1x1, yi1 - 0.5 - SW1_XY[1], yi1 - 0.5, 0, SW1_H)
+    ux = PD.USB_X                              # (its plug's hole 2.9 off the -x wall: nearer left a 0.4 sliver at the corner)
+    usb_r = on(ux - USBC_W / 2, ux + USBC_W / 2, PD.USB_FRONT - USBC_L, PD.USB_FRONT, 0, USBC_H)
+    ldo = on(PD.U3_XY[0] - 1.5, PD.U3_XY[0] + 1.5, PD.U3_XY[1] - 1.5, PD.U3_XY[1] + 1.5, 0, 1.2)
+    sx1, sy1 = PD.SW1_XY                       # SW1 on -x of the back-right ledge
+    sw1 = on(sx1 - SW1_XY[0] / 2, sx1 + SW1_XY[0] / 2, sy1 - SW1_XY[1] / 2, sy1 + SW1_XY[1] / 2, 0, SW1_H)
     zc = ZBT + USBC_H / 2
     usb = box(ux - USBC_PLUG[0] / 2, ux + USBC_PLUG[0] / 2, yi1 + 0.5, yi1 + 20.0, zc - USBC_PLUG[1] / 2, zc + USBC_PLUG[1] / 2)
     grove, groveplug = grove_at(gx, gf, 'y-', ZBT, out=gf - (yi0 - 10.0), back=HY20_DEPTH, w=HY20_W, h=HY20_H)
+    assert (HY20_DEPTH, J6_DB9_B, USBC_L, LEDGE_D, LEDGE_W) == \
+        (PD.HY20_DEPTH, PD.J6_DB9_B, PD.USBC_L, PD.LEDGE_D, PD.LEDGE_W), 'print_d_layout.py is behind'
     j6_gap = DY - DB9_HALF_W - (gf + HY20_DEPTH)
     assert j6_gap >= 0.3 - 1e-9, f'J6 is {j6_gap:.2f} off the DB9\'s flange'
     # the board on two bosses (M2 self-tapping, as A) behind the MAX3232 / caps: the front half has no room for one
     # clear of the parts (the C6, J6, the DB9); the DB9's flange against the +x wall and the floor ribs hold it there
-    holes = [(xi0 + 2.8, my0 + 13.5), (cx1 - 1.0, my0 + 13.5)]
+    holes = PD.HOLES
     bs = bosses(holes)
     # the DB9's shell goes out through the +x wall, so its cut is a slot open to the wall's top (the board drops in
     # from above with the DB9 on it); a tongue under the lid fills the slot back down to the old top of the cut
@@ -952,7 +948,7 @@ def concept_d():
     # height) and the board is notched round them
     # the front-+x corner has no room for a ledge (J6 under it): a column in the corner of the walls for a 4th lid
     # screw instead (user, 2026-12-18), the lid's hole 1.0 inside the outside's R3
-    kx, ky = xi1 - 0.7, yi0 + 0.6
+    kx, ky = PD.CORNER
     kcol = cyl_z(kx, ky, 1.8, -0.01, Z_IN).union(box(kx, xi1 + 1, yi0 - 1, ky + 1.8, -0.01, Z_IN)) \
         .union(box(kx - 1.8, xi1 + 1, yi0 - 1, ky, -0.01, Z_IN)).intersect(rbox(xi0 - T_WALL, xi1 + T_WALL, yi0 - T_WALL, yi1 + T_WALL, -1, Z_IN, 3.0))
     # no locating rim / lid ribs along the +x wall between the column and the DB9 (the rim's end and a rib's end met
@@ -961,17 +957,16 @@ def concept_d():
     tray, lid, size, screws = shell_and_lid(xi0, xi1, yi0, yi1, wall_cuts, [], Z_IN, keep_clear=inside + [d9shell, kcol, rim_off],
                                             tht=[d9], floor=[bs], ledge_avoid=[xy_box(o) for o in inside + [d9shell]])
     way = board(ZBT, Z_IN + 1)   # way: what the board sweeps on its way down
+    # the ledges ledges() picked: the board's notches (build_board_d.py) are cut round PD.LID_LEDGES
+    got = sorted((round(float(x), 1), round(float(y), 1)) for x, y in screws)
+    assert got == sorted((round(x, 1), round(y, 1)) for x, y in PD.LID_LEDGES), f'the lid\'s ledges moved: {got}'
     for x, y in screws:
-        if abs(x - xi0) < 3 or abs(x - xi1) < 3:
-            x0, x1 = (xi0 - 1, xi0 + LEDGE_D + 0.3) if x < 0 else (xi1 - LEDGE_D - 0.3, xi1 + 1)
-            y0, y1 = y - LEDGE_W / 2 - 0.3, y + LEDGE_W / 2 + 0.3
-        else:
-            y0, y1 = (yi0 - 1, yi0 + LEDGE_D + 0.3) if abs(y - yi0) < 3 else (yi1 - LEDGE_D - 0.3, yi1 + 1)
-            x0, x1 = x - LEDGE_W / 2 - 0.3, x + LEDGE_W / 2 + 0.3
+        x0, x1, y0, y1 = PD.ledge_notch(x, y)
         pcb = pcb.cut(box(x0, x1, y0, y1, ZB - 1, ZBT + 1))
         way = way.cut(box(x0, x1, y0, y1, ZB - 1, Z_IN + 2))
-    knotch = cyl_z(kx, ky, 2.1, ZB - 1, Z_IN + 2).union(box(kx, xi1 + 1, yi0 - 1, ky + 2.1, ZB - 1, Z_IN + 2)) \
-        .union(box(kx - 2.1, xi1 + 1, yi0 - 1, ky, ZB - 1, Z_IN + 2))
+    kn = PD.CORNER_NOTCH
+    knotch = cyl_z(kx, ky, kn, ZB - 1, Z_IN + 2).union(box(kx, xi1 + 1, yi0 - 1, ky + kn, ZB - 1, Z_IN + 2)) \
+        .union(box(kx - kn, xi1 + 1, yi0 - 1, ky, ZB - 1, Z_IN + 2))
     pcb, way = pcb.cut(knotch), way.cut(knotch)
     tray = tray.union(kcol).cut(cyl_z(kx, ky, PILOT / 2, Z_IN - LEDGE_H + 1.2, Z_IN + 1))
     # a pan head there (M2 x 5 self-tapping, head 3.5 on the lid): a countersink this near the corner leaves 0.1 of lid
@@ -1024,7 +1019,7 @@ def concept_d():
     view = [('shell', f'ふた(平板、M2 皿タッピングで本体の受けに締める。右手前は壁の角の柱に。上に Unit NFC を真ん中に載せ、柱 2 本を穴に通して上から M2 × {SCREW_NFC_B:g} で留める)', '#2b2f33', 0.45, 'shell', lid),
             ('c6', f'ESP32-C6-WROOM-1-N8({C6_W:g} × {C6_L:g} × {C6_H:g}、左の列に縦。アンテナ(手前の {C6_ANT:g}、赤)は手前の壁の側で、その下と手前の縁までは基板の銅なし)。ふたで覆い、外に出るのは USB-C だけ', '#3a3f45', 1, 'mods', c6),
             ('ant', 'C6 のアンテナの位置', '#d23c3c', 1, 'mods', ant),
-            ('pcb', 'station 基板 print_d(未作成、外形と穴だけ)', '#1f7a4d', 1, 'mods', pcb_v),
+            ('pcb', 'station 基板 print_d(pcb/station_board/build_board_d.py。配置・配線済み、ここでは外形・切り欠き・穴だけ)', '#1f7a4d', 1, 'mods', pcb_v),
             ('db9', 'DB9 オス(右の面、口の筒は右の壁を通って外へ)', '#8a8f96', 1, 'mods', d9.union(d9shell)), ('db9plug', 'DB9 プラグ', '#5c6166', 1, 'mods', d9plug),
             ('u1', 'MAX3232・C1〜C5・R1 / R2・C6 まわりの C / R(C6 の奥)', '#202326', 1, 'mods', u1.union(caps)),
             ('sw1', 'SW1 DIP(奥、DB9 の後ろ。ふたを開けて切り替え)', '#c0392b', 1, 'mods', sw1),
