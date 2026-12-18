@@ -5,13 +5,15 @@ station/print_d_layout.py (case coords = board coords: x left -> right, y front 
 
   - U6 ESP32-C6-WROOM-1-N8 (LCSC C5366877, JLC Economic), on -x turned 180: its antenna to the
     front wall, nothing (tracks, vias, pour, F and B) under it and out to the front edge (ANT_KEEP). Its USB
-    Serial/JTAG is the USB-C (flashing and the log), UART1 (GPIO10 TX / GPIO11 RX) the MAX3232, I2C (GPIO4 SDA /
+    Serial/JTAG is the USB-C (flashing and the log), UART1 (GPIO10 TX / GPIO11 RX) U1 (RS-232), I2C (GPIO4 SDA /
     GPIO5 SCL) the Grove J6 for the Unit NFC. EN: 10 k up, 1 uF down; GPIO8 (a strap) 10 k up; GPIO9 (BOOT) on a
     test pad. Test pads on B (the floor side): BOOT, GND, EN, TX0, RX0.
   - J1 USB-C (HRO TYPE-C-31-M-12) on the back edge, opening +y: 5.1 k on CC1 / CC2 (a sink), U2 USBLC6-2SC6 on D+ / D-,
     U3 ME6211C33 (500 mA: the C6's BLE TX peaks 130..309 mA) 5 V -> 3.3 V. The Grove's 5 V is the USB's.
-  - U1 MAX3232 (3.3 V), SW1 (1+2 = passthrough, 3+4 = cross, as B), J4 DB9 male RA on the +x edge (its flange on the
-    edge, the shell out through the case's wall), all as print_b's circuit.
+  - U1 SP3232EEY (MAX3232's pinout, TSSOP-16; LCSC C13482, a JLC Basic part), J4 DB9 male RA on the +x edge (its
+    flange on the edge, the shell out through the case's wall), as print_b's circuit but SW1: v0.89 (2026-12-18, user:
+    the Extended parts' fees) has it as two 0 ohm resistors R8 / R9 in its 1+2 (passthrough) places (TXO -> DB9 3,
+    RXI <- DB9 2); a cross cable for an alcohol checker that needs it. U1 was the MAX3232EIDR (C193666, Extended).
   - J6 Grove HY2.0 (C722729, its own footprint) on the front, opening -y: 1 GND, 2 5V, 3 SDA, 4 SCL (pad 1 takes the
     Grove cable's black wire, as print_b from v0.58).
   - Two M2 holes over the floor's bosses (H1 / H2); notches under the lid's ledges and round the front-+x corner's
@@ -200,18 +202,17 @@ J6 = load('vein_base.pretty', 'HY2.0_CAX_HY2.0-4P-WT_1x04-1MP_P2.00mm_Horizontal
           'Grove HY2.0-4P RA (NFC: SDA GPIO4, SCL GPIO5)', L.GX, L.GY, 0)
 wire(J6, {'1': 'GND', '2': '5V', '3': 'SDA', '4': 'SCL', 'MP': 'GND'})
 
-# ======== U1 MAX3232 + its caps, behind the C6 ========
-U1 = load('Package_SO.pretty', 'SOIC-16_3.9x9.9mm_P1.27mm', 'U1', 'MAX3232', *L.U1_XY, 0)
+# ======== U1 SP3232E (MAX3232's pinout, TSSOP-16) + its caps, behind the C6 ========
+U1 = load('Package_SO.pretty', 'TSSOP-16_4.4x5mm_P0.65mm', 'U1', 'SP3232EEY', *L.U1_XY, 0)
 wire(U1, {'1': 'C1P', '2': 'VP', '3': 'C1N', '4': 'C2P', '5': 'C2N', '6': 'VN', '10': 'GND',
           '11': 'TX1', '12': 'RX1', '13': 'RXI', '14': 'TXO', '15': 'GND', '16': '3V3'})
 for i, (ref, a, c) in enumerate([('C1', 'C1P', 'C1N'), ('C2', 'C2P', 'C2N'), ('C3', 'VP', 'GND'), ('C4', 'VN', 'GND')]):
     C(ref, '100nF', a, c, -11.2 + 1.9 * i, 39.3, 90)
-C('C5', '100nF', '3V3', 'GND', -4.6, 35.8, 90)
+C('C5', '100nF', '3V3', 'GND', -4.4, 35.8, 90)
 
-# ======== SW1 straight / cross (as print_b) and J4 DB9 male RA on the +x edge ========
-SW1 = load('Button_Switch_SMD.pretty', 'SW_DIP_SPSTx04_Slide_KingTek_DSHP04TS_W7.62mm_P1.27mm', 'SW1',
-           'DIP4 (1+2 straight / 3+4 cross)', *L.SW1_XY, 0)
-wire(SW1, {'1': 'TXO', '8': 'D3', '2': 'RXI', '7': 'D2', '3': 'TXO', '6': 'D2', '4': 'RXI', '5': 'D3'})
+# ======== R8 / R9 0 ohm (print_b's SW1 at 1+2: passthrough, v0.89) and J4 DB9 male RA on the +x edge ========
+R('R8', '0', 'TXO', 'D3', *L.R8_XY, 0)                 # SW1's 1-8
+R('R9', '0', 'RXI', 'D2', *L.R9_XY, 0)                 # SW1's 2-7
 J4 = load('Connector_Dsub.pretty', 'DSUB-9_Male_Horizontal_P2.77x2.84mm_EdgePinOffset7.70mm_Housed_MountingHolesOffset9.12mm',
           'J4', 'DB9 male RA (to the alcohol checker)', 0, 0, 90)
 DB9_PIN_FACE = 10.94                                # pin 1's row to the flange's face (the footprint's F.Fab; print_b)
@@ -313,13 +314,13 @@ def text(s, x, y, layer=pcbnew.B_SilkS, size=0.8, rot=0):
 for i, (ref, n) in enumerate(TP):
     text(['BOOT', 'GND', 'EN', 'TX0', 'RX0'][i], TPX + TPP * i, TPY + 1.6)
 text(f'STATION D v{VER}', -7.5, 15.0)
-text('SW1 1+2 ON = PASS', -5.0, 44.5)
-text('3+4 ON = CROSS', -5.0, 43.2)
+text('RS232 PASSTHROUGH', -5.0, 44.5)
+text('(R8 TX-3, R9 RX-2)', -5.0, 43.2)
 text('J6 1:G 2:5V 3:SDA 4:SCL', 4.5, 10.0 + 6.0)
 
 # a pin-1 dot on F.SilkS by every part with a pin 1 (U6's is in its footprint): beside pad 1, outward from the
 # part's middle, the first spot 0.15 off every F pad and out of every other part's courtyard (as fp008_board f16)
-PIN1 = ['U1', 'U2', 'U3', 'SW1', 'J6', 'J4']
+PIN1 = ['U1', 'U2', 'U3', 'J6', 'J4']
 PIN1_R, PIN1_CLR = 0.2, 0.15
 crt_ = {f.GetReference(): f.GetCourtyard(pcbnew.F_CrtYd) for f in b.GetFootprints() if not f.IsFlipped()}
 for ref_ in PIN1:
@@ -462,15 +463,30 @@ if DSN:
     open(f'{NAME}.dsn', 'w').write(d)
 else:
     if os.path.exists(f'{NAME}.ses'):
-        import_ses(b, nets, f'{NAME}.ses')
-        print('pruned dangling', prune_dangling(b, [t for t in b.GetTracks() if t.GetClass() != 'PCB_VIA' and not t.IsLocked()]))
+        import_ses(b, nets, f'{NAME}.ses', tee=True)
+        print('pruned dangling', prune_dangling(b, [t for t in b.GetTracks() if t.GetClass() != 'PCB_VIA' and not t.IsLocked()], True))
+        # a T joint (a wire's end on another track's middle: freerouting 2.6.0 onto the USB-C's locked 5V tie) is a
+        # dangling end to KiCad's DRC: split the other track there
+        split = 0
+        for t in [t for t in b.GetTracks() if t.GetClass() != 'PCB_VIA']:
+            for o in [o for o in b.GetTracks() if o.GetClass() != 'PCB_VIA']:
+                if o.GetNetCode() != t.GetNetCode() or o.GetLayer() != t.GetLayer() or o.m_Uuid.AsString() == t.m_Uuid.AsString():
+                    continue
+                for p_ in (t.GetStart(), t.GetEnd()):
+                    a_, c_ = o.GetStart(), o.GetEnd()
+                    if min((p_ - a_).EuclideanNorm(), (p_ - c_).EuclideanNorm()) > 1000 and o.HitTest(p_, 0) and \
+                            abs((c_.x - a_.x) * (p_.y - a_.y) - (c_.y - a_.y) * (p_.x - a_.x)) <= 1000 * max(1, (c_ - a_).EuclideanNorm()):
+                        n_ = pcbnew.PCB_TRACK(b); n_.SetStart(p_); n_.SetEnd(c_); n_.SetWidth(o.GetWidth())
+                        n_.SetLayer(o.GetLayer()); n_.SetNet(o.GetNet()); n_.SetLocked(o.IsLocked()); b.Add(n_)
+                        o.SetEnd(p_); split += 1
+        print('T joints split', split)
         lone = []                                   # vias joining tracks on one layer only (DRC via_dangling)
         for v in [t for t in b.GetTracks() if t.GetClass() == 'PCB_VIA']:
             q = v.GetPosition()
             on = {lay for lay in (pcbnew.F_Cu, pcbnew.B_Cu)
                   if any(o.GetNetCode() == v.GetNetCode() and o.IsOnLayer(lay) and o.HitTest(q) for o in b.GetPads())
                   or any(t.GetClass() != 'PCB_VIA' and t.GetNetCode() == v.GetNetCode() and t.GetLayer() == lay
-                         and q in (t.GetStart(), t.GetEnd()) for t in b.GetTracks())}
+                         and t.HitTest(q) for t in b.GetTracks())}   # (a track may pass over it, not end there)
             if len(on) == 1 and v.GetNetname() != 'GND':
                 lone.append(v)
         for v in lone:

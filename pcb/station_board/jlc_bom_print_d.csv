@@ -1,12 +1,12 @@
 Comment,Designator,Footprint,LCSC Part #,Note
 "ESP32-C6-WROOM-1-N8 (BLE / Wi-Fi 6 module, 8 MB flash, PCB antenna)",U6,ESP32-C6-WROOM-1,C5366877,"Extended part (Economic); turned 180: the antenna to the front (-y) edge; pin 1 by the silk dot (the footprint's origin is the pad rows' middle as JLC's, no offset); check in the assembly preview"
-"MAX3232EIDR (TI, RS232 transceiver 3-5.5V)",U1,SOIC-16_3.9x9.9mm_P1.27mm,C193666,powered from 3V3; pin 1 by the silk dot
+"SP3232EEY-L/TR (MaxLinear, RS232 transceiver 3-5.5V, MAX3232's pinout, TSSOP-16)",U1,TSSOP-16_4.4x5mm_P0.65mm,C13482,"Basic part (v0.89: for the MAX3232EIDR C193666, Extended); powered from 3V3; pin 1 by the silk dot; check the rotation in the assembly preview"
 "USBLC6-2SC6 USB ESD (SOT-23-6)",U2,SOT-23-6,C7519,on J1's D+ / D-; pin 1 by the silk dot
 "ME6211C33M5G-N 3.3V 500mA LDO (SOT-23-5)",U3,SOT-23-5,C82942,"Extended part; the C6's BLE TX peaks 130..309 mA; pin 1 (VIN) by the silk dot; check the rotation in the assembly preview"
 "USB-C 16P receptacle (Korean Hroparts TYPE-C-31-M-12)",J1,USB_C_Receptacle_HRO_TYPE-C-31-M-12,C165948,"power and data (the C6's USB Serial/JTAG); on the back (+y) edge, opening +y"
 "DB9 male right angle, 4-40 screw lock (Ckmtw D-DMR009PM-D002)",J4,DSUB-9_Male_Horizontal_P2.77x2.84mm_EdgePinOffset7.70mm_Housed_MountingHolesOffset9.12mm,C141880,"THT; flange on the +x board edge, the mating face +x"
 "HY2.0-4P right angle SMD (Grove), CAX HY2.0-4P-WT",J6,HY2.0_CAX_HY2.0-4P-WT_1x04-1MP_P2.00mm_Horizontal,C722729,"Unit NFC: 1 = GND / 2 = 5V / 3 = SDA (GPIO4) / 4 = SCL (GPIO5) (pad 1 takes the Grove black wire, as print_b); opening on the front (-y) edge; the footprint is LCSC / EasyEDA's own (CPL correction 0)"
-"KINGTEK DSHP04TSGET (DIP switch 4P SPST, SMD, half pitch 1.27mm, 2.30mm high)",SW1,SW_DIP_SPSTx04_Slide_KingTek_DSHP04TS_W7.62mm_P1.27mm,C40736,"set 1+2 ON (passthrough) after assembly; JLC tends to match C5301814 (DSHP04TSGER): pick C40736"
+"0 ohm 0603","R8,R9",R_0603_1608Metric,C21189,"Basic part (v0.89: for SW1 DSHP04TSGET C40736, Extended): print_b's SW1 at 1+2 = passthrough (R8 TXO -> DB9 3, R9 RXI <- DB9 2)"
 "100nF 50V X7R 0603","C1,C2,C3,C4,C5,C11",C_0603_1608Metric,C14663,Basic part; C1..C5 the MAX3232's; C11 at the C6's 3V3
 "1uF 50V X5R 0603","C8,C12",C_0603_1608Metric,C15849,Basic part; C8 the LDO's output; C12 = the C6's EN delay
 "10uF 10V X5R 0603 (Samsung CL10A106KP8NNNC)","C7,C10",C_0603_1608Metric,C19702,Basic part; C7 the LDO's input (5V); C10 at the C6's 3V3

@@ -26,8 +26,9 @@ def find(node, key):
             yield c
 
 
-def import_ses(b, nets, path, via_d=0.6, via_drill=0.3):
-    """Add the wires and vias of a Specctra session file to board b (nets: name -> NETINFO_ITEM)."""
+def import_ses(b, nets, path, via_d=0.6, via_drill=0.3, tee=False):
+    """Add the wires and vias of a Specctra session file to board b (nets: name -> NETINFO_ITEM). tee: see
+    prune_dangling."""
     ses = sexp(open(path).read())
     route = next(find(ses, 'routes'))
     unit, res = next(find(route, 'resolution'))[1:3]
@@ -48,13 +49,23 @@ def import_ses(b, nets, path, via_d=0.6, via_drill=0.3):
             x, y = float(v[2]) * k, float(v[3]) * k
             via = pcbnew.PCB_VIA(b); via.SetPosition(pcbnew.VECTOR2I(mm(x), mm(-y)))
             via.SetWidth(mm(via_d)); via.SetDrill(mm(via_drill)); via.SetNet(ni); b.Add(via); n_v += 1
-    n_d = prune_dangling(b, added)
+    n_d = prune_dangling(b, added, tee)
     print(f'ses: {n_w} track segments ({n_d} dangling dropped), {n_v} vias')
 
 
-def prune_dangling(b, tracks):
+def _seg_d(a, c, p):
+    """The distance (nm) from p to the segment a..c."""
+    dx, dy = c.x - a.x, c.y - a.y
+    L2 = dx * dx + dy * dy
+    t = 0.0 if not L2 else max(0.0, min(1.0, ((p.x - a.x) * dx + (p.y - a.y) * dy) / L2))
+    return ((a.x + t * dx - p.x) ** 2 + (a.y + t * dy - p.y) ** 2) ** 0.5
+
+
+def prune_dangling(b, tracks, tee=False):
     """Drop those of tracks with an end on nothing of their net (no pad, via or other track there): freerouting 2.4.1
-    sometimes leaves a short stub by a pad (DRC track_dangling). Repeated until none is left; returns how many."""
+    sometimes leaves a short stub by a pad (DRC track_dangling). Repeated until none is left; returns how many.
+    tee: an end on another track's centre line (a T joint, as freerouting 2.6.0 makes onto a fixed track) counts as
+    connected (station_board_print_d: its wire onto the USB-C's locked 5V tie was dropped)."""
     tracks, n = list(tracks), 0
     while True:
         bad = []
@@ -68,7 +79,8 @@ def prune_dangling(b, tracks):
                 # is not connected for DRC (track_dangling; print_b v0.63 had a 0.08 stub ending inside a 0.3 track)
                 if any(o.m_Uuid.AsString() != me and o.GetNetCode() == net and o.IsOnLayer(lay) and
                        (o.HitTest(p, 1) if isinstance(o, pcbnew.PCB_VIA) else
-                        any((q - p).EuclideanNorm() <= 1000 for q in (o.GetStart(), o.GetEnd())))
+                        any((q - p).EuclideanNorm() <= 1000 for q in (o.GetStart(), o.GetEnd())) or
+                        (tee and _seg_d(o.GetStart(), o.GetEnd(), p) <= 1000))
                        for o in b.GetTracks()):
                     continue
                 bad.append(t)

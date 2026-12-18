@@ -910,19 +910,18 @@ def concept_d():
     ant = on(cx0, cx1, cy0, cy0 + C6_ANT, C6_H - 0.01, C6_H + 0.01)
     c6_gap = d9_x0 - (cx1 + C6_PAD)
     assert c6_gap >= 1.0, f'the C6\'s pads are {c6_gap:.2f} off the DB9'
-    # behind the C6 (on -x of the DB9's body): MAX3232 (SOIC-16 along y), C1..C5 / R1 / R2, the C6's EN / 3V3 parts
+    # behind the C6 (on -x of the DB9's body): SP3232E (TSSOP-16 along y), C1..C5 / R1 / R2, the C6's EN / 3V3 parts
     ux1, uy1 = PD.U1_XY                        # (SOIC-16: the leads 6.0 across, the body 9.9 long)
-    u1 = on(ux1 - 3.0, ux1 + 3.0, uy1 - 4.95, uy1 + 4.95, 0, 1.75)
+    u1 = on(ux1 - 3.2, ux1 + 3.2, uy1 - 2.5, uy1 + 2.5, 0, 1.2)
     # the 0603s, as placed on the board: the column between the C6 and the DB9 (3V3 / EN / GPIO8 / the I2C pull-ups),
     # the MAX3232's pump caps behind it and C5, the USB-C's CC resistors and ESD, the LDO's caps
     caps = union(on(2.9, 3.7, 14.8, 34.4, 0, 0.9), on(-11.6, -5.1, 38.5, 40.1, 0, 0.9), on(-5.0, -4.2, 35.0, 36.6, 0, 0.9),
                  on(-11.4, -3.8, 41.3, 44.3, 0, 1.2), on(-1.5, 2.7, 45.2, 46.8, 0, 0.9))
-    # the back strip: the USB-C (opening +y on the back wall) on -x, the LDO beside it, SW1 behind the DB9 (lid off to set)
+    # the back strip: the USB-C (opening +y on the back wall) on -x, the LDO beside it, R8 / R9 (0 ohm for SW1) behind the DB9
     ux = PD.USB_X                              # (its plug's hole 2.9 off the -x wall: nearer left a 0.4 sliver at the corner)
     usb_r = on(ux - USBC_W / 2, ux + USBC_W / 2, PD.USB_FRONT - USBC_L, PD.USB_FRONT, 0, USBC_H)
     ldo = on(PD.U3_XY[0] - 1.5, PD.U3_XY[0] + 1.5, PD.U3_XY[1] - 1.5, PD.U3_XY[1] + 1.5, 0, 1.2)
-    sx1, sy1 = PD.SW1_XY                       # SW1 on -x of the back-right ledge
-    sw1 = on(sx1 - SW1_XY[0] / 2, sx1 + SW1_XY[0] / 2, sy1 - SW1_XY[1] / 2, sy1 + SW1_XY[1] / 2, 0, SW1_H)
+    sw1 = union(*[on(x - 0.8, x + 0.8, y - 0.4, y + 0.4, 0, 0.5) for x, y in (PD.R8_XY, PD.R9_XY)])
     zc = ZBT + USBC_H / 2
     usb = box(ux - USBC_PLUG[0] / 2, ux + USBC_PLUG[0] / 2, yi1 + 0.5, yi1 + 20.0, zc - USBC_PLUG[1] / 2, zc + USBC_PLUG[1] / 2)
     grove, groveplug = grove_at(gx, gf, 'y-', ZBT, out=gf - (yi0 - 10.0), back=HY20_DEPTH, w=HY20_W, h=HY20_H)
@@ -941,8 +940,8 @@ def concept_d():
                  grove_hole(gx, yi0, 'y-', ZBT, w=HY20_W + 0.3),                                              # the Grove plug
                  box(ux - USBC_PLUG[0] / 2 - 0.3, ux + USBC_PLUG[0] / 2 + 0.3, yi1 - 1, yi1 + 5,
                      zc - USBC_PLUG[1] / 2 - 0.3, zc + USBC_PLUG[1] / 2 + 0.3)]                               # the USB-C plug
-    parts = [('DB9', d9), ('DB9 plug', d9plug), ('DB9 tails', d9tails), ('C6', c6), ('MAX3232', u1), ('C / R', caps),
-             ('SW1', sw1), ('USB-C', usb_r), ('LDO', ldo), ('USB plug', usb), ('Grove', grove), ('Grove plug', groveplug)]
+    parts = [('DB9', d9), ('DB9 plug', d9plug), ('DB9 tails', d9tails), ('C6', c6), ('SP3232E', u1), ('C / R', caps),
+             ('R8 / R9', sw1), ('USB-C', usb_r), ('LDO', ldo), ('USB plug', usb), ('Grove', grove), ('Grove plug', groveplug)]
     inside = [o for n, o in parts if n not in ('DB9 plug', 'USB plug', 'Grove plug')]   # (the plugs are out past the walls)
     # the board goes in from above with everything on it, so the lid's ledges keep off all of it in xy (whatever the
     # height) and the board is notched round them
@@ -1021,8 +1020,8 @@ def concept_d():
             ('ant', 'C6 のアンテナの位置', '#d23c3c', 1, 'mods', ant),
             ('pcb', 'station 基板 print_d(pcb/station_board/build_board_d.py。配置・配線済み、ここでは外形・切り欠き・穴だけ)', '#1f7a4d', 1, 'mods', pcb_v),
             ('db9', 'DB9 オス(右の面、口の筒は右の壁を通って外へ)', '#8a8f96', 1, 'mods', d9.union(d9shell)), ('db9plug', 'DB9 プラグ', '#5c6166', 1, 'mods', d9plug),
-            ('u1', 'MAX3232・C1〜C5・R1 / R2・C6 まわりの C / R(C6 の奥)', '#202326', 1, 'mods', u1.union(caps)),
-            ('sw1', 'SW1 DIP(奥、DB9 の後ろ。ふたを開けて切り替え)', '#c0392b', 1, 'mods', sw1),
+            ('u1', 'SP3232E(MAX3232 と同じピン)・C1〜C5・R1 / R2・C6 まわりの C / R(C6 の奥)', '#202326', 1, 'mods', u1.union(caps)),
+            ('sw1', 'R8 / R9(0 Ω、B の SW1 の 1+2 = パススルーに固定。v0.89)', '#c0392b', 1, 'mods', sw1),
             ('usbc', 'USB-C(奥の面、口は +y)と 3.3 V の LDO', '#b8bcc2', 1, 'mods', usb_r.union(ldo)),
             ('usb', 'USB-C のプラグ(まっすぐ)', '#24292d', 1, 'mods', usb),
             ('grove', 'J6 Grove(HY2.0、手前の面、口は手前)とプラグ。NFC のケーブルは手前で折り返して挿す', '#c47f0e', 1, 'mods', grove.union(groveplug)),
