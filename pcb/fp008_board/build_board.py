@@ -1,27 +1,27 @@
-"""FP008 USB board (f12): the Grow FP008 face / palm vein module (Hangzhou Grow, user manual V1.01) on a PC through one
-USB-C cable: the PC sees the module's camera (UVC) and an RP2354A (USB CDC), both behind one hub. The RP2354A talks to
-the module's UART (the same commands as the FP001S, EF AA), holds the keys, does the face-check exchange and takes
-signed firmware over its serial port (A / B with fallback): the firmware is alc-app-s3's crates/fp001s-rp2354
-(2026-11-21, user: the MCU does the serial OTA and the face-check exchange; f1..f5 had a CH340C and
-the keys on the PC's TPM, 2026-11-19). Sound comes from the PC's own speakers (no audio on the board).
+"""FP008 USB board (f16): the Grow FP008 face / palm vein module (Hangzhou Grow, user manual V1.01) on a PC through one
+USB-C cable: the PC sees the module's camera (UVC) and an ESP32-C6 (its USB Serial/JTAG, a serial port), both behind
+one hub. The C6 talks to the module's UART (the same commands as the FP001S, EF AA), holds the keys, does the
+face-check exchange, takes signed firmware over its serial port, and receives a blood pressure monitor over Bluetooth
+LE (f16, 2026-12-18, user: BLE for the monitor, no Wi-Fi). f6..f15 had an RP2354A (alc-app-s3's crates/fp001s-rp2354;
+2026-11-21, user: the MCU does the serial OTA and the face-check exchange; f1..f5 had a CH340C and the keys on the PC's
+TPM, 2026-11-19). Sound comes from the PC's own speakers (no audio on the board).
   - J1  USB-C (to the PC): VBUS -> 5V, CC1 / CC2 5.1 k (R1 / R2), D+ / D- through U2 (USBLC6-2SC6) to U3's upstream.
   - U3  CH334F (QFN-24 4x4) USB 2.0 hub, self-powered from 5V (V5 -> internal LDO -> VDD33 = HUB33), Y1 12 MHz (load
         caps inside the CH334). Pins (WCH CH334/CH335 datasheet V2.4, table 1-3, column 4F): DMU 14 / DPU 15,
-        DM1 11 / DP1 12 -> the FP008's USB (camera), DM2 9 / DP2 10 -> U6, DM3 7 / DP3 8 -> J2, port 4 unused.
-  - J2  USB-C receptacle (a device, e.g. a USB speaker; f12: at the top edge, opening +y) on hub port 3: VBUS = 5V straight (no switch,
+        f16: DM1 11 / DP1 12 -> J2, DM2 9 / DP2 10 -> the FP008's USB (camera), DM3 7 / DP3 8 -> U6, port 4 unused
+        (f6..f15: 1 FP008, 2 RP2354A, 3 J2; reordered so that no pair crosses at U3's side).
+  - J2  USB-C receptacle (a device, e.g. a USB speaker; f12: at the top edge, opening +y) on hub port 1: VBUS = 5V straight (no switch,
         no fuse), CC1 / CC2 56 k to 5V (R3 / R4, Rp: default USB power), D+ / D- through U5 (USBLC6-2SC6).
-        The PC port feeds everything: on a 500 mA USB 2.0 port leave the device ~250 mA.
-  - U6  RP2354A (QFN-60 7x7, RP2350 with 2 MB flash inside, no radio) on hub port 2 (R107 / R108 27 R): UART0 GPIO0 TX
-        -> FP008 RXD, GPIO1 RX <- FP008 TXD (115200 8N1), GPIO2 <- the FP008's IRQ (its infrared presence sensor;
-        high = someone is there; f5 had it on the CH340C's CTS#). Its core (regulator L106 / C106 / C107 / C109 /
-        R103, crystal Y106 with C103 / C104 / R102, the 100 nF decoupling) is Raspberry Pi's "RP2350A Minimal"
-        layout as they drew it (rp_core.py, the data rp2350_core.json and the MIT licence, all here), their
-        0.25 drills opened to 0.3. BOOTSEL (TP1: QSPI_SS through R110 1 k, short to TP2 GND at power-up), RUN (TP3,
-        R111 10 k pull-up), SWD (TP4 SWDIO / TP5 SWCLK) are test pads on B, the outside, for the factory only.
-  - U1  XC6206P332MR (SOT-23, 3.3 V LDO, 200 mA) 5V -> 3V3 for U6 (~50 mA at most: RP2350 at 150 MHz with USB ~30,
-        the flash inside while writing ~15) and the FP008's sensor supply (pin 6, 60 uA): a quarter of its 200 mA,
-        ~0.1 W in the SOT-23, and 3.3 V still out at VBUS 4.4 V (dropout ~0.1 V at 50 mA). No buck: that is for a module
-        drawing its own ~400 mA from 3V3 (the FP001S); the FP008 runs on 5V.
+        The PC port feeds everything: on a 500 mA USB 2.0 port leave the device ~150 mA (the C6's BLE peaks below).
+  - U6  ESP32-C6-WROOM-1-N8 (Espressif's module, PCB antenna, TELEC; LCSC C5366877, JLC Economic) on hub port 3: its
+        USB Serial/JTAG (GPIO13 D+ / GPIO12 D-) straight; UART1 GPIO23 TX -> FP008 RXD, GPIO22 RX <- FP008 TXD (115200
+        8N1), GPIO15 <- the FP008's IRQ (its infrared presence sensor; high = someone is there). EN 10 k up (R6) / 1 uF
+        (C12), 3V3 10 uF + 100 nF (C10 / C11), GPIO8 10 k up (R7, a strap). BOOT (GPIO9, TP1: to TP2 GND at power-up
+        = download), EN (TP3), UART0 TX0 / RX0 (TP4 / TP5) are test pads on B, the outside, for the factory only (the
+        flashing goes over the USB too). Its own footprint (vein_base.pretty/ESP32-C6-WROOM-1, datasheet v1.4 fig. 11-1).
+  - U1  ME6211C33M5G-N (SOT-23-5, 3.3 V LDO, 500 mA; f16, f1..f15 the XC6206 200 mA) 5V -> 3V3 for U6 (Bluetooth LE
+        TX peaks 130 mA at 0 dBm .. 309 mA at 19 dBm, datasheet table 6-5) and the FP008's sensor supply (pin 6, 60 uA).
+        No buck: that is for a module drawing its own ~400 mA from 3V3 (the FP001S); the FP008 runs on 5V.
   - J3  Molex PicoBlade 53398-0871 (MX1.25 8P, vertical SMD, LCSC C471413; f7) for the FP008 cable, the module's pins
         (manual 1.3.2): 1 VCC 4.5-15 V (5V), 2 GND, 3 TXD (module out), 4 RXD (module in), 5 IRQ, 6 sensor VCC (3V3),
         7 D+, 8 D-. CHECK THE CABLE BEFORE ORDERING (pin 1 on pin 1).
@@ -139,8 +139,20 @@ f15 (2026-12-05, user on f13's real board: only self-tapping screws go into the 
   and the ring); rerouted (freerouting 2.4.1, the first run kept). Left by it: 5V (J3 pin 1 to J1's side, 3 vias)
   and U6's pin 11 (3V3), fixed from a grid A* on the routed board (HAND_ABS); C104's GND pad joins the core's GND pour
   solid (H3's ring cut its spokes).
+f16 (2026-12-18, user: BLE to receive a blood pressure monitor, no Wi-Fi; "RP2354A を C6-WROOM に置き換える"): U6 is
+  an ESP32-C6-WROOM-1-N8 for the RP2354A and its copied core (rp_core.py and its data stay in the repo, unused). It
+  stands upright in the middle (UX, UY), the antenna up under the extension's middle: the antenna's 6 and everything
+  over it to the top edge is a rule area (ANT_KEEP: no tracks, vias, pour, F and B; the mount hole's MOUNT_KEEP lies in
+  it). The ends would put the antenna by metal (the bracket on B, the heat sink). The metal near it that is left: the
+  clip mount's nut and stud (~3.5 over the antenna), the clip; check the BLE range on the real board. J3 moved right
+  of the C6, turned 90 (pin 1 at -y); the hub group 2.5 left; the C6's parts in the column between them and under the
+  hub (over the heat sink, 0603s). The hub's ports reordered (above). U1 is a 500 mA LDO. A pin-1 dot on F.SilkS by
+  every part with a pin 1 (PIN1; user: JLC asked the rotation last time, f13), U6's in its footprint.
+  Routing: freerouting 2.6.0 (2.4.1 kept leaving one of 5V / FPDP / SDP / XI whichever way the parts moved); fixed in
+  the DSN: J2's 5V down the left of H2 (J2_5V) and U2's / U5's pin 5 up to the USB-C's 5V tie (f13 / f15's hand route at
+  U5). The .ses taken whole; vias joining two B tracks with nothing on F dropped after it (DRC via_dangling).
 Routing comes from freerouting and is kept in fp008_board.ses (the board file itself is always generated):
-    python3 build_board.py dsn   # placement only -> .dsn (freerouting 2.4.1 -> .ses)
+    python3 build_board.py dsn   # placement only -> .dsn (freerouting 2.6.0 -> .ses; f16)
     python3 build_board.py       # placement + tracks / vias from the .ses -> fp008_board.kicad_pcb
 Run with KiCad's python from pcb/fp008_board/.
 """
@@ -150,10 +162,8 @@ import pcbnew
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..'))
 from kicad_ses import import_ses, prune_dangling  # noqa: E402
-sys.path.insert(0, HERE)
-from rp_core import Core  # noqa: E402
 
-REV = 'f15'
+REV = 'f16'
 NAME = 'fp008_board'
 FP = '/usr/share/kicad/footprints/'
 OX, OY = 100.0, 100.0
@@ -277,13 +287,13 @@ ds = b.GetDesignSettings()
 ds.SetCopperLayerCount(2)
 ds.SetBoardThickness(mm(1.6))
 nc = ds.m_NetSettings.m_DefaultNetClass
-nc.SetClearance(mm(0.12)); nc.SetTrackWidth(mm(0.2))   # 0.2 / 0.12: the CH334F's 0.5 pitch, the minimal design's core (0.127)
+nc.SetClearance(mm(0.12)); nc.SetTrackWidth(mm(0.2))   # 0.2 / 0.12: the CH334F's 0.5 pitch (f6..f15 the RP2354A's core, 0.127)
 nc.SetViaDiameter(mm(0.6)); nc.SetViaDrill(mm(0.3))
 
 nets = {}
 for n in ['GND', '5V', '3V3', 'HUB33', 'CC1', 'CC2', 'UDP', 'UDN', 'XI', 'XO', 'FPDP', 'FPDM', 'SDP', 'SDN',
           'FPTX', 'FPRX', 'IRQ', 'LEDA', 'DCC1', 'DCC2', 'D3P', 'D3N', 'J2P', 'J2N',
-          '1V1', 'VAVDD', 'VLX', 'RXI', 'RXO', 'RXO2', 'RDP', 'RDM', 'RUN', 'SWDIO', 'SWCLK', 'QSS', 'BOOT']:
+          'EN', 'IO8', 'BOOT', 'TXD0', 'RXD0']:
     ni = pcbnew.NETINFO_ITEM(b, n); b.Add(ni); nets[n] = ni
 
 LIBS = {}
@@ -340,7 +350,7 @@ C('C5', '10uF', '5V', 'GND', JX + 6.0, 21.2, 90)          # VBUS bulk at J1
 
 # f13 (user's placement, 2026-11-27): the hub, its crystal and caps, the LDO and its caps and R5 keep f12's places
 # relative to U3 (f12 at (17.5, -1.0)), turned HUB_ROT about it and moved with it to HUB (the left; the core went right)
-HUB, HUB_ROT, HUB0 = (-15.4, 4.3), 270, (17.5, -1.0)
+HUB, HUB_ROT, HUB0 = (-17.9, 4.3), 270, (17.5, -1.0)   # f16: 2.5 left, off the C6
 
 
 def hub(x, y, rot):
@@ -351,8 +361,10 @@ def hub(x, y, rot):
 
 
 U3 = load('Package_DFN_QFN.pretty', 'QFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm', 'U3', 'CH334F', *hub(17.5, -1.0, 180))
-wire(U3, {'25': 'GND', '3': 'XO', '4': 'XI', '9': 'SDN', '10': 'SDP', '11': 'FPDM', '12': 'FPDP',
-          '7': 'D3N', '8': 'D3P', '14': 'UDN', '15': 'UDP', '19': '5V', '20': 'HUB33'})
+# f16: the ports in the order their pins come down U3's side towards the C6 (12 / 11 at the top, 8 / 7 at the bottom):
+# port 1 -> J2 (up), 2 -> the FP008 (J3, right), 3 -> the C6 (down); f15 had 1 FP008 / 2 RP2354A / 3 J2, which crossed
+wire(U3, {'25': 'GND', '3': 'XO', '4': 'XI', '7': 'SDN', '8': 'SDP', '9': 'FPDM', '10': 'FPDP',
+          '11': 'D3N', '12': 'D3P', '14': 'UDN', '15': 'UDP', '19': '5V', '20': 'HUB33'})
 ux, uy = xy(U3.GetPosition())
 for dx in ((-0.7, 0.7) if 'dsn' in sys.argv[1:] else ()):   # U3's exposed pad (its only GND) to the B.Cu pour:
     for dy in (-0.7, 0.7):                                   # vias in the pad, kept in the .ses with the routing
@@ -364,69 +376,42 @@ C('C1', '1uF', '5V', 'GND', *hub(21.6, -1.5, 90))       # V5 (pins 19 / 20)
 C('C2', '10uF', 'HUB33', 'GND', *hub(23.4, 0.0, 90))             # VDD33
 C('C3', '100nF', 'HUB33', 'GND', *hub(21.6, 1.7, 90))
 
-# ======== U6 RP2354A on hub port 2 (f6): UART0 to the FP008, its IRQ on GPIO2; U1 3.3 V LDO ========
-# The chip with its core regulator, crystal, decoupling and USB series resistors is Raspberry Pi's "RP2350A Minimal"
-# layout, footprints, tracks, vias and zones (rp_core.py here, the data in
-# rp2350_core.json here, MIT: rp2350_core_LICENSE.txt here). Refs: U1 -> U6, L1 -> L106,
-# X1 -> Y106, Cn / Rn -> C1nn / R1nn.
-RP0 = (-20.7, -0.6)                                 # U6's origin f8..f12 (the left end); HAND below is written for it
-RP = (16.7, -0.1)                                   # f13 (user's placement): the right end, unturned; f15: 1.0 left and 0.6 down,
-#   off H3's / H4's HOLE_CU rings (R107 / R108's outer pads, USB D+ / D-, had no way out under H4's: D- drops by a via
-#   between R108 and the ring)
-# f8: the crystal X1 (Y106), its caps C3 / C4 (C103 / C104), XOUT's R2 (R102) and the decoupling C10 / C18 (C110 /
-# C118) re-placed close under the chip's XIN / XOUT pins (the minimal design has the crystal 12.4 below the chip: the
-# core so did not fit beside the windows anywhere; 2026-11-23 user: re-place the crystal's parts only), routed by
-# freerouting with a keepout under them on B.Cu (no other signal under the crystal). The copied tracks / vias below the
-# chip (core y > 4.35: XIN, XOUT, XOUT2 and those parts' supplies) and the crystal's GND zone are left out; the 3V3 area
-# over the core ends above the crystal.
-# The left side's decoupling C8 / C13 / C15 (C108 / C113 / C115, 6.5 left of the chip's centre) re-placed too, upright
-# right by their pins (2026-11-23 user): the core's left end then keeps WALL off the outline.
-# Core coordinates (U6's, y down; the chip's XIN / XOUT side at y 3.45, XIN 21 at x -0.8, XOUT 22 -0.4, 1V1 23 0.0,
-# SWCLK / SWDIO / RUN 24..26 0.4..1.2, 3V3 30 2.8): the crystal to the XIN side (pad 1 = XIN at its XIN-side top corner,
-# pad 3 = XOUT2 at the far bottom corner) with C3 by pad 1, C4 under pad 3; R2 under XOUT; pin 23's copied 1V1 track and
-# via kept, C10 under that via; C18 by the 3V3 pin 30; SWCLK / SWDIO / RUN leave between the 1V1 via and C18.
-XTAL_MOVED = {'X1': (-2.4, 6.6, -90.0), 'C3': (-4.4, 5.5, 90.0), 'C4': (-1.55, 8.9, 0.0),
-              'R2': (-0.5, 5.4, -90.0), 'C10': (0.2, 7.05, -90.0), 'C18': (3.0, 4.75, -90.0),
-              'C13': (-4.5, -3.45, 90.0), 'C8': (-4.5, -0.4, -90.0), 'C15': (-4.5, 1.2, 90.0)}
-XTAL_BOX = (-4.9, -0.1, 4.6, 9.3)                    # core coordinates (y down) round the crystal: the B.Cu keepout
-core = Core(b, nets, RP, moved=XTAL_MOVED, drop_nets=('/XIN', 'Net-(C4-Pad1)'),
-            drop_boxes=[(-99, -0.1, 4.35, 99), (0.35, 99, 4.35, 99), (-99, -3.5, -99, 99)],
-            box=(-7.6, 8.2, -8.6, 4.1), net_map={'/USB_D+': 'SDP', '/USB_D-': 'SDN',           # R7 / R8's outer pads: the hub's port 2
-                          '/GPIO0': 'FPRX', '/GPIO1': 'FPTX',          # UART0 TX -> the FP008's RXD, RX <- its TXD
-                          '/GPIO2': 'IRQ',                             # the FP008's IRQ (high = someone is there)
-                          '/RUN': 'RUN', '/SWD': 'SWDIO', '/SWCLK': 'SWCLK', '/QSPI_SS': 'QSS'})
-U6 = core.place()
-xk = pcbnew.ZONE(b); xk.SetIsRuleArea(True); xk.SetDoNotAllowTracks(True); xk.SetDoNotAllowVias(False)   # f8: no
-xk.SetDoNotAllowCopperPour(False); xk.SetDoNotAllowPads(False); xk.SetDoNotAllowFootprints(False)          # signal on B
-xk.SetLayer(pcbnew.B_Cu); xko = xk.Outline(); xko.NewOutline()                                             # under the crystal
-for cx_, cy_ in ((XTAL_BOX[0], XTAL_BOX[2]), (XTAL_BOX[1], XTAL_BOX[2]), (XTAL_BOX[1], XTAL_BOX[3]), (XTAL_BOX[0], XTAL_BOX[3])):
-    q_ = core.P(cx_, cy_); xko.Append(q_.x, q_.y)
-b.Add(xk)
-U6.SetValue('RP2354A')
-# f15: H3's HOLE_CU ring cuts C104's GND pad's spokes on its outer side (starved_thermal): that pad joins the core's GND
-# pour solid, as the 3V3 pour does the RP2354A's pads (rp_core)
-for f_ in b.GetFootprints():
-    if f_.GetReference() == 'C104':
-        for p_ in f_.Pads():
-            if p_.GetNetname() == 'GND':
-                p_.SetZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
-for p in U6.Pads():                                 # f8: the core sits under the left bracket: the exposed pad's thermal
-    if p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH:   # vias (GND) tented on B (no bare copper under the bracket)
-        ls = p.GetLayerSet(); ls.RemoveLayer(pcbnew.B_Mask); p.SetLayerSet(ls)
-# BOOTSEL / RUN / SWD on test pads on B (the outside: reached with the board on the module), for the factory only:
-# BOOT = QSPI_SS through R110 1 k (the minimal design's R6), shorted to GND at power-up for the ROM's USB boot; RUN
-# pulled up by R111 10 k
-R('R110', '1k', 'QSS', 'BOOT', 5.95, -4.7, 90)            # f13: by the core's QSPI side
-R('R111', '10k', '3V3', 'RUN', 7.65, -4.7, 90)
-TP = [('TP1', 'BOOT'), ('TP2', 'GND'), ('TP3', 'RUN'), ('TP4', 'SWDIO'), ('TP5', 'SWCLK')]
-TPX, TPY, TPP = -1.3, -10.3, 2.6                    # f13 (user's placement): a row on B in the middle (x TPX + TPP * i)
-# The module's mounting bracket (metal, 7.5 wide, on the same M3 x 6) lies on B over |x - hole x| <= 3.75 across the whole
-# board (f8, the maker 2026-11-23): no bare copper on B under it but the holes and J1 / J2's shell legs (GND). The row
-# moved +x by 0.45 (TPX -14.0 -> -13.55) to take TP1 out of it (the track ends from f7's .ses still inside the pads)
-# f15: H3's HOLE_CU ring meets the B.Cu keepout under the crystal (XTAL_BOX), so RUN / SWDIO / SWCLK have no way down to
-# the row (f13 put SWDIO's pad at (13.0, -13.0)): the three go right of the core, a column past the bracket's band (x
-# 25.0), in the order their escapes come out (SWDIO at the top); the labels above each, >= 3.2 apart
-TP_AT = {'TP4': (25.0, -0.6), 'TP3': (25.0, -3.8), 'TP5': (25.0, -7.0)}   # 1.3 off the core's copied GND via (23.6, -4.1)
+# ======== U6 ESP32-C6-WROOM-1-N8 on hub port 2 (f16): UART1 to the FP008, its IRQ; U1 3.3 V LDO ========
+# f16 (2026-12-18, user: BLE to receive a blood pressure monitor, no Wi-Fi): the RP2354A and its copied core are gone;
+# an ESP32-C6-WROOM-1-N8 (Espressif's module with its own antenna, TELEC; LCSC C5366877, JLC Economic) takes its place.
+# Its USB Serial/JTAG (GPIO12 D- / GPIO13 D+) is the PC's serial port on hub port 2, straight (no series R). The module
+# stands upright in the middle, its antenna up (+y) under the extension's middle, where nothing may be anyway (the
+# mount hole's MOUNT_KEEP): ANT_KEEP is a rule area (no tracks, vias, pour, F and B) from the antenna's lower edge up
+# to the top edge, the module's width + ANT_SIDE each side. Elsewhere the antenna would meet metal: the bracket (B,
+# |x| 14.65..22.15) at the ends, the heat sink at the bottom left. Pins (datasheet v1.4 table 3-1): 1 / 28 / 29 GND,
+# 2 3V3, 3 EN (R EN_R 10 k up, C 1 uF down: the datasheet's RC), 10 GPIO8 (a strap: 10 k up so that a download boot
+# reads it high), 15 GPIO9 (BOOT: low at reset = download; its pull-up is inside) on TP1, 13 / 14 USB D- / D+,
+# 20 GPIO22 <- the FP008's TXD, 21 GPIO23 -> its RXD (UART1, 115200 8N1), 23 GPIO15 <- its IRQ (a JTAG-source strap
+# only with an eFuse burnt: free here), 24 / 25 RXD0 / TXD0 (UART0, the ROM's log) on TP4 / TP5 for the factory.
+UX, UY = 1.5, -0.55                                # U6's origin (the pad rows' middle, as JLC's footprint): the
+#   module x -8.5..9.5, y -10.3..15.2 (its top WALL off the body's top wall), the antenna y 9.2..15.2
+ANT_TOP = UY + 15.745                              # the module's top edge (the footprint: 15.745 over the origin)
+ANT_BOT = ANT_TOP - 6.0                            # the antenna's lower edge (datasheet: 6 deep)
+ANT_SIDE = 1.0
+ANT_KEEP = (UX - 9.0 - ANT_SIDE, UX + 9.0 + ANT_SIDE, ANT_BOT, YE + 1.0)   # x0, x1, y0, y1
+U6 = load('vein_base.pretty', 'ESP32-C6-WROOM-1', 'U6', 'ESP32-C6-WROOM-1-N8', UX, UY, 0)
+wire(U6, {'1': 'GND', '28': 'GND', '29': 'GND', '2': '3V3', '3': 'EN', '10': 'IO8', '15': 'BOOT',
+          '13': 'SDN', '14': 'SDP', '20': 'FPTX', '21': 'FPRX', '23': 'IRQ', '24': 'RXD0', '25': 'TXD0'})
+# f16: the column between the hub and the C6 (x -11.6..-9.25) takes C11 by the 3V3 pin; over it (y > 9) the way from
+# the hub to J2 runs between H2's HOLE_CU ring and ANT_KEEP, so nothing tall stands there but C10
+C('C11', '100nF', '3V3', 'GND', -10.4, 7.2, 90)          # at the 3V3 pin (2)
+C('C10', '10uF', '3V3', 'GND', -11.3, 9.9, 0)            # with C11
+# under the hub (over the heat sink: 0603s, 0.5 high), the column left free for the USB pair from the hub's port 2
+R('R7', '10k', '3V3', 'IO8', -12.6, -6.6, 0)             # GPIO8 high (the download boot needs it so)
+R('R6', '10k', '3V3', 'EN', -12.6, -8.4, 0)              # EN's RC (datasheet: 10 k, 1 uF)
+C('C12', '1uF', 'EN', 'GND', -12.6, -10.2, 0)
+# the factory's pads on B (the outside), a row under the module: BOOT (GPIO9 to GND at power-up = download), GND, EN
+# (reset), UART0 (the ROM's log; flashing goes over the USB too)
+TP = [('TP1', 'BOOT'), ('TP2', 'GND'), ('TP3', 'EN'), ('TP4', 'TXD0'), ('TP5', 'RXD0')]
+TPX, TPY, TPP = -4.0, -12.8, 2.6                    # x TPX + TPP * i
+TP_AT = {}
+# The module's mounting bracket (metal, 7.5 wide) lies on B over |x - hole x| <= 3.75 across the board (f8): the row
+# keeps off it (asserted)
 for i, (ref, n) in enumerate(TP):
     tx_, ty_ = TP_AT.get(ref, (TPX + TPP * i, TPY))
     t = load('TestPoint.pretty', 'TestPoint_Pad_D1.5mm', ref, n, tx_, ty_)
@@ -435,12 +420,14 @@ for i, (ref, n) in enumerate(TP):
     wire(t, {'1': n})
     t.SetAttributes(t.GetAttributes() | pcbnew.FP_EXCLUDE_FROM_POS_FILES | pcbnew.FP_EXCLUDE_FROM_BOM)   # copper only
     t.Reference().SetVisible(False)                 # the row is labelled by the silk beside it
-U1 = load('Package_TO_SOT_SMD.pretty', 'SOT-23', 'U1', 'XC6206P332MR', *hub(17.0, -6.0, 0))
-wire(U1, {'1': 'GND', '2': '3V3', '3': '5V'})                              # 1 VSS, 2 VOUT, 3 VIN
+# f16: ME6211C33 (500 mA, SOT-23-5; LCSC C82942) for the XC6206 (200 mA): the C6's Bluetooth LE TX peaks at 130 mA
+# (0 dBm) .. 309 mA (19 dBm) (datasheet table 6-5). 1 VIN, 2 VSS, 3 CE (on: to VIN), 4 NC, 5 VOUT
+U1 = load('Package_TO_SOT_SMD.pretty', 'SOT-23-5', 'U1', 'ME6211C33M5G-N', *hub(17.0, -6.0, 0))
+wire(U1, {'1': '5V', '2': 'GND', '3': '5V', '5': '3V3'})
 C('C6', '1uF', '5V', 'GND', *hub(21.6, -4.6, 0))
 C('C7', '1uF', '3V3', 'GND', *hub(21.6, -6.2, 0))
-two('LED_SMD.pretty', 'LED_0603_1608Metric', 'D1', 'PWR (3V3)', 'GND', 'LEDA', 9.1, 13.6, 90)   # f13: by J3   # 1 = K, 2 = A
-R('R5', '1k', '3V3', 'LEDA', *hub(21.6, -7.8, 0))
+two('LED_SMD.pretty', 'LED_0603_1608Metric', 'D1', 'PWR (3V3)', 'GND', 'LEDA', 19.8, 6.0, 90)   # f16: right of J3   # 1 = K, 2 = A
+R('R5', '1k', '3V3', 'LEDA', 21.6, 6.0, 90)
 
 # ======== J2 USB-C (a device on hub port 3; f12: the top edge, opening +y; f13: the extension's left) ========
 J2 = load('Connector_USB.pretty', 'USB_C_Receptacle_HRO_TYPE-C-31-M-12', 'J2', 'USB-C (device)', -JX, YE - 3.05, 180)
@@ -464,6 +451,20 @@ for j in (J1, J2):                                  # each USB-C's two 5V pad pa
     for xv in (xa, xb):
         v = pcbnew.PCB_VIA(b); v.SetPosition(P(xv, yv)); v.SetWidth(mm(0.6)); v.SetDrill(mm(0.3))
         v.SetNet(nets['5V']); v.SetLocked(True); b.Add(v)
+# f16: J2's 5V down the left of H2's ring on B (fixed: freerouting 2.4.1 left it with the column between H2 and the
+# antenna taken by J2's pair): a via by C9, B.Cu straight down, a via left of the hub; freerouting joins the ends
+J2_5V = [(-24.5, 19.0), (-24.5, 8.5)]
+t = pcbnew.PCB_TRACK(b); t.SetStart(P(*J2_5V[0])); t.SetEnd(P(*J2_5V[1])); t.SetWidth(mm(0.5))
+t.SetLayer(pcbnew.B_Cu); t.SetNet(nets['5V']); t.SetLocked(True); b.Add(t)
+# and (f13 / f15's hand route, J2's corner unchanged; f16 the same at J1) U5's / U2's pin 5 up through a via to the
+# USB-C's 5V tie on B
+for sx in (-1, 1):
+    for lay, y0_, y1_ in ((pcbnew.F_Cu, 22.3375, 23.502), (pcbnew.B_Cu, 23.502, 24.725)):
+        t = pcbnew.PCB_TRACK(b); t.SetStart(P(sx * JX, y0_)); t.SetEnd(P(sx * JX, y1_)); t.SetWidth(mm(0.5))
+        t.SetLayer(lay); t.SetNet(nets['5V']); t.SetLocked(True); b.Add(t)
+for xv, yv in J2_5V + [(-JX, 23.502), (JX, 23.502)]:
+    v = pcbnew.PCB_VIA(b); v.SetPosition(P(xv, yv)); v.SetWidth(mm(0.6)); v.SetDrill(mm(0.3))
+    v.SetNet(nets['5V']); v.SetLocked(True); b.Add(v)
 
 # ======== J3 FP008 (PicoBlade 8P vertical, f7: the plug goes in straight from the module's side) ========
 # f12: the module's 8P socket is in the middle (x -7..7, y 0.4..4.4, its top 10.9 under the rim; user, 2026-11-26), not
@@ -471,10 +472,12 @@ for j in (J1, J2):                                  # each USB-C's two 5V pad pa
 # and the wires' bend (~7.5 under the board) clear the socket's top by 3.4. Turned 0: the pad row up, the MP pads down,
 # pin 1 at -x. The footprint is KiCad's with the courtyard 0.1 round the copper and the body (vein_base.pretty, ..._Crt0.1).
 J3 = load('vein_base.pretty', 'Molex_PicoBlade_53398-0871_1x08-1MP_P1.25mm_Vertical_Crt0.1', 'J3', 'FP008 (MX1.25 8P)',
-          -1.7, 12.1, 0)                            # f13 (user's placement): the top middle
+          13.3, 1.5, 90)                            # f16: right of the C6 (1.0 clear of its pads for FPDM), turned 90: the pad row to -x (the C6's
+#   UART pins), pin 1 at -y; its plug and the wires' bend (~7.5) in the recess (10.9), the cable under the C6 (3.2) to
+#   the module's socket in the middle
 FP_PINS = ['5V', 'GND', 'FPTX', 'FPRX', 'IRQ', '3V3', 'FPDP', 'FPDM']    # the module's pins 1..8
 wire(J3, {**{str(i + 1): n for i, n in enumerate(FP_PINS)}, 'MP': 'GND'})
-C('C8', '10uF', '5V', 'GND', 9.3, 7.5, 90)             # the module's 200 mA, by J3 (f13: right of it)
+C('C8', '10uF', '5V', 'GND', 17.6, 2.0, 90)            # the module's 200 mA, by J3 (f16: right of it)
 for p in J3.Pads():                                 # every pad on the board (not in a window, off the edge) and clear
     bb_ = p.GetBoundingBox()                        # of the screw bosses
     for qx in (bb_.GetLeft(), bb_.GetRight()):
@@ -482,8 +485,8 @@ for p in J3.Pads():                                 # every pad on the board (no
             x_, y_ = xy(pcbnew.VECTOR2I(qx, qy))
             assert inside(x_, y_, 0.5), ('J3 pad off the board', p.GetNumber(), x_, y_)
             assert hole_d(x_, y_) >= KEEP, ('J3 pad on a boss', p.GetNumber())
-sig = sorted((xy(p.GetPosition())[0], int(p.GetNumber())) for p in J3.Pads() if p.GetNumber() != 'MP')
-assert [n for _, n in sig] == list(range(1, 9)), 'J3 pin 1 is not at -x'
+sig = sorted((xy(p.GetPosition())[1], int(p.GetNumber())) for p in J3.Pads() if p.GetNumber() != 'MP')
+assert [n for _, n in sig] == list(range(1, 9)), 'J3 pin 1 is not at -y'   # f16
 
 for i, ((a, c, y), (x, _)) in enumerate(zip(SLOTS, HOLES), 1):
     for xe in (a, c):                               # 3.0 inside the outline (the bracket over it, f8)
@@ -575,32 +578,42 @@ LX = 7.3                                            # their middle (f12's J1 x)
 for t, y, sz in LINES:
     assert inside(LX - len(t) * 0.4 * sz, y, 0.3) and inside(LX + len(t) * 0.4 * sz, y, 0.3), t
     text(t, LX, y, layer=pcbnew.B_SilkS, size=sz)
-for i, tps in enumerate(['BOOT', 'GND', 'RUN', 'DIO', 'CLK']):   # over each test pad on B (f12: a row)
+for i, tps in enumerate(['BOOT', 'GND', 'EN', 'TX0', 'RX0']):   # over each test pad on B (f16: a row under the C6)
     tx_, ty_ = TP_AT.get(TP[i][0], (TPX + TPP * i, TPY))
     text(tps, tx_, ty_ + 1.6, layer=pcbnew.B_SilkS, size=0.8)
     assert inside(tx_ - len(tps) * 0.32, ty_ + 1.6, 0.3) and inside(tx_ + len(tps) * 0.32, ty_ + 1.6, 0.3), tps
 
-# f14: a pin-1 dot on F.SilkS by U6 (RP2354A) and Y106 (the crystal): the copied footprints have no silk, and JLC
-# held SMT026112763287 (f13) to ask both parts' polarity (2026-11-28). Board offsets from pad 1 (y up), found by a
-# search for the most room near pad 1: U6's at the chip's corner past pin 1 (left of the top row, above the left
-# column; C113 is 0.1 off the corner straight out), Y106's above pad 1 (the crystal turned -90, pad 1 at the top left).
-# The dot is part of the footprint; kept PIN1_CLR off every pad on F.
-PIN1_DOT = {'U6': (-0.35, 0.65), 'Y106': (-0.2, 1.15)}
+# f14: a pin-1 dot on F.SilkS by the parts with a pin 1 (JLC held f13's SMT026112763287 to ask two parts' polarity,
+# 2026-11-28; f16, user: mark every pin 1). U6's is in its footprint. The dot goes beside pad 1, outward from the part's
+# middle, the first spot (turning up to 90 deg either way, 0.6..1.6 off the pad's centre) PIN1_CLR off every F pad and
+# out of every other part's courtyard; none found fails the build.
+PIN1 = ['U1', 'U2', 'U3', 'U5', 'Y1', 'D1', 'J3']
 PIN1_R, PIN1_CLR = 0.2, 0.15
-for ref_, (dx_, dy_) in PIN1_DOT.items():
+crt_ = {f.GetReference(): f.GetCourtyard(pcbnew.F_CrtYd) for f in b.GetFootprints() if not f.IsFlipped()}
+for ref_ in PIN1:
     fp_ = next(f for f in b.GetFootprints() if f.GetReference() == ref_)
     p1 = next(p for p in fp_.Pads() if p.GetNumber() == '1')
     px_, py_ = xy(p1.GetPosition())
-    cx_, cy_ = px_ + dx_, py_ + dy_
+    mx_, my_ = xy(fp_.GetPosition())
+    a0 = math.atan2(py_ - my_, px_ - mx_)
+    spot = None
+    for d_ in (0.6, 0.8, 1.0, 1.2, 1.4, 1.6):
+        for da in (0, 30, -30, 60, -60, 90, -90):
+            t_ = a0 + math.radians(da)
+            cx_, cy_ = px_ + d_ * math.cos(t_), py_ + d_ * math.sin(t_)
+            if any(r_ != ref_ and c_.OutlineCount() and c_.Collide(P(cx_, cy_), mm(PIN1_R)) for r_, c_ in crt_.items()):
+                continue
+            if all(math.hypot(max(L - cx_, 0, cx_ - Rr), max(T_ - cy_, 0, cy_ - B_)) >= PIN1_R + PIN1_CLR
+                   for f in b.GetFootprints() if not f.IsFlipped() for p in f.Pads()
+                   for L, T_, Rr, B_ in [box(p.GetBoundingBox())]):
+                spot = (cx_, cy_)
+                break
+        if spot:
+            break
+    assert spot, (ref_, 'no room for the pin-1 dot')
+    cx_, cy_ = spot
     g = pcbnew.FP_SHAPE(fp_); g.SetShape(pcbnew.SHAPE_T_CIRCLE); g.SetFilled(True); g.SetLayer(pcbnew.F_SilkS)
     g.SetWidth(mm(0.1)); g.SetStart(P(cx_, cy_)); g.SetEnd(P(cx_ + PIN1_R - 0.05, cy_)); g.SetLocalCoord(); fp_.Add(g)
-    for f in b.GetFootprints():
-        if f.IsFlipped():
-            continue
-        for p in f.Pads():
-            L, T_, Rr, B_ = box(p.GetBoundingBox())
-            d_ = math.hypot(max(L - cx_, 0, cx_ - Rr), max(T_ - cy_, 0, cy_ - B_))
-            assert d_ >= PIN1_R + PIN1_CLR, (ref_, 'pin-1 dot on', f.GetReference(), p.GetNumber(), round(d_, 2))
 
 
 def stitch(b, pitch=2.5, clr=0.25):
@@ -616,6 +629,7 @@ def stitch(b, pitch=2.5, clr=0.25):
         while x < X1 - 1.0:
             q = P(x, y)
             ok = (inside(x, y, 1.0) and hole_d(x, y) > HOLE_CU + 0.3 and mount_d(x, y) > MOUNT_KEEP + 0.3
+                  and not (ANT_KEEP[0] - 0.5 < x < ANT_KEEP[1] + 0.5 and y > ANT_KEEP[2] - 0.5)   # f16
                   and not any(c.OutlineCount() and c.Contains(q) for c in crt)
                   and not any(s.Collide(q, mm(r)) for s in items))
             if ok:
@@ -672,71 +686,6 @@ def tie_islands(b, r=0.35, step=0.2):
     return added
 
 
-# f8: hand routes after the .ses (the pins' escapes on the core's left side, measured: lanes 0.12 off the pads), and the
-# rest of FPRX / FPTX / IRQ to J3 (grid A* over the board with the .ses in, written out as these points)
-HAND = [
-    ('FPTX', 'F', [(-24.15, 1.4), (-24.85, 1.4), (-25.2, 1.35)]),
-    ('IRQ', 'F', [(-24.15, 1.0), (-24.6, 1.0), (-24.81, 0.79), (-26.5, 0.79), (-26.5, 1.3)]),
-    ('FPRX', 'F', [(-24.15, 1.8), (-24.75, 1.8), (-24.825, 1.875), (-25.9, 1.875), (-25.9, 2.4)]),
-    ('1V1', 'F', [(-24.15, 0.2), (-24.6, 0.2), (-24.67, 0.27), (-25.2, 0.27)]),      # pin 6 -> C108 (upside down)
-    ('RXO2', 'F', [(-22.725, -9.5), (-22.725, -8.8)]),                                 # C104 -> the crystal's pad 3
-]
-# f10: H2's slot reaches x -20.7, and FPRX's run under it (y 10.25, IRQ 0.35 below and SDP under that) came 0.45 off it
-# (the edge clearance is 0.5): FPRX now goes round the slot's left and top beside FPTX (FPTX outside, 0.35 apart), both
-# redrawn by hand from (-23.275, 8.75) / (-25.2, 7.35): track centres >= 2.35 from the line the slot's centre runs on,
-# <= 11.4 from the board's top-left corner's centre (R12: 0.5 edge clearance + half the track). IRQ as f9.
-HAND_VIA = [('FPTX', -25.2, 1.35)]
-# f13: freerouting left pin 6's 1V1 (its old way to the .ses's via left of C108 is gone) and U5's 5V; fixed in board
-# coordinates (not moved with the core), added after the .ses (the .ses's own escapes end at these): pin 6 straight in to
-# the copied 1V1 via under the chip, the via over U5's pin 5 up to J2's 5V tie on B (width, net, layer, points)
-HAND_ABS = [(0.2, '1V1', 'F', [(13.25, 0.7), (14.55, 0.7)]),          # f15: (-1.0, -0.6) with the core
-            (0.5, '5V', 'B', [(-15.5, 23.502), (-15.5, 24.725)]),
-            (0.5, '5V', 'F', [(-15.5, 22.3375), (-15.5, 23.502)]),    # f15: U5's pin 5 up to the via (f13's .ses had it)
-            # f15: R108's outer pad (USB D-) is boxed in under H4's ring: a via between them, freerouting takes D- on
-            # from it. U6's pin 11 (3V3) to the 3V3 ring under the chip (its pour piece was cut off; from a grid A*,
-            # 0.05 grid, clearance 0.13, written out as points)
-            (0.2, 'SDN', 'F', [(16.5, 8.5), (16.6, 8.4), (16.6, 7.775)]),     # D-'s via (SDN_VIA) down to R108
-            (0.2, '3V3', 'F', [(13.25, -1.3), (13.65, -1.3), (14.25, -1.9), (14.25, -2.35), (14.85, -2.95), (15.3, -2.95),
-                               (15.5, -3.15), (15.5, -3.5375)]),
-            # f15: after the .ses (grid A* on the routed board): J1's 5V (C8, the B track up to J1) to the left's (J3 pin 1)
-            (0.5, '5V', 'F', [(-6.075, 13.35), (-7.2, 13.35), (-7.55, 13.7)]),
-            (0.5, '5V', 'B', [(-7.55, 13.7), (-7.55, 16.45), (-7.7, 16.6), (-7.7, 17.15), (-7.3, 17.55)]),
-            (0.5, '5V', 'F', [(-7.3, 17.55), (-7.15, 17.55), (-7.1, 17.6), (-0.15, 17.6), (2.05, 15.4), (10.8, 15.4),
-                              (11.2111, 15.0)]),
-            # SWDIO (pin 25) sits between SWCLK and RUN, whose escapes and the core's 0.6 1V1 track on B leave it no way
-            # down: in under the chip to a via in the 3V3 ring (a ring: it stays joined round the other sides), on B
-            # right of RUN and down beside it to TP4 (taken out of the row: there it is boxed in by SWCLK and RUN)
-            (0.2, 'SWDIO', 'F', [(17.5, -3.55), (17.5, -2.8), (17.7, -2.55)]),
-            # f15: on B freerouting takes it on from the via to TP4 (the column right of the core, TP_AT)
-            ]
-HAND_ABS_VIA = [('SWDIO', 17.7, -2.55), ('5V', -15.5, 23.502), ('SDN', 16.5, 8.5), ('5V', -7.55, 13.7), ('5V', -7.3, 17.55), ('5V', 11.2111, 15.0)]
-# f12: J3 moved right of the middle; the hand routes from the escapes to J3 (f8..f11) are gone. The escapes go into the
-# DSN as fixed wiring (locked, added in both runs: freerouting does not give fixed wiring back) and freerouting takes
-# FPTX / IRQ / FPRX on from their ends.
-
-
-HDX, HDY = RP[0] - RP0[0], RP[1] - RP0[1]          # f13: the escapes move with the core
-
-
-def hand(b):
-    for n, lay, pts in HAND:
-        pts = [(x_ + HDX, y_ + HDY) for x_, y_ in pts]
-        for (x0_, y0_), (x1_, y1_) in zip(pts, pts[1:]):
-            t = pcbnew.PCB_TRACK(b); t.SetStart(P(x0_, y0_)); t.SetEnd(P(x1_, y1_)); t.SetWidth(mm(0.2))
-            t.SetLayer(pcbnew.F_Cu if lay == 'F' else pcbnew.B_Cu); t.SetNet(nets[n]); t.SetLocked(True); b.Add(t)
-    for w_, n, lay, pts in HAND_ABS:
-        for (x0_, y0_), (x1_, y1_) in zip(pts, pts[1:]):
-            t = pcbnew.PCB_TRACK(b); t.SetStart(P(x0_, y0_)); t.SetEnd(P(x1_, y1_)); t.SetWidth(mm(w_))
-            t.SetLayer(pcbnew.F_Cu if lay == 'F' else pcbnew.B_Cu); t.SetNet(nets[n]); t.SetLocked(True); b.Add(t)
-    for n, x_, y_ in HAND_ABS_VIA:
-        v = pcbnew.PCB_VIA(b); v.SetPosition(P(x_, y_)); v.SetWidth(mm(0.6)); v.SetDrill(mm(0.3))
-        v.SetNet(nets[n]); v.SetLocked(True); b.Add(v)
-    for n, x_, y_ in HAND_VIA:
-        v = pcbnew.PCB_VIA(b); v.SetPosition(P(x_ + HDX, y_ + HDY)); v.SetWidth(mm(0.6)); v.SetDrill(mm(0.3))
-        v.SetNet(nets[n]); v.SetLocked(True); b.Add(v)
-
-
-hand(b)
 os.chdir(HERE)
 # f13: no copper (tracks, vias, pour) within MOUNT_KEEP of the mount hole, both layers; f15 (2026-12-05, user on f13's
 # real board: tracks ran 0.4 off H2's / H3's edge, the pour 0.25 off every hole's): none within HOLE_CU of H1..H4 either
@@ -750,16 +699,20 @@ for cx_, cy_, r_ in [(*MOUNT, MOUNT_KEEP)] + [(x_, y_, HOLE_CU) for x_, y_ in HO
             q_ = P(cx_ + r_ / math.cos(math.pi / 48) * math.cos(t), cy_ + r_ / math.cos(math.pi / 48) * math.sin(t))
             ko.Append(q_.x, q_.y)
         b.Add(k)
-if 'dsn' in sys.argv[1:]:
-    core.keepouts()
-else:
-    core.zones()
+# f16: the C6's antenna: no tracks, vias or pour under it and up to the top edge, F and B
+for lay in (pcbnew.F_Cu, pcbnew.B_Cu):
+    k = pcbnew.ZONE(b); k.SetIsRuleArea(True); k.SetDoNotAllowTracks(True); k.SetDoNotAllowVias(True)
+    k.SetDoNotAllowCopperPour(True); k.SetDoNotAllowPads(False); k.SetDoNotAllowFootprints(False)
+    k.SetLayer(lay); ko = k.Outline(); ko.NewOutline()
+    for x_, y_ in ((ANT_KEEP[0], ANT_KEEP[2]), (ANT_KEEP[1], ANT_KEEP[2]), (ANT_KEEP[1], ANT_KEEP[3]), (ANT_KEEP[0], ANT_KEEP[3])):
+        q_ = P(x_, y_); ko.Append(q_.x, q_.y)
+    b.Add(k)
 if 'dsn' in sys.argv[1:]:
     b.Save(f'{NAME}.kicad_pcb')
     b = pcbnew.LoadBoard(f'{NAME}.kicad_pcb')
     print('dsn', pcbnew.ExportSpecctraDSN(b, f'{NAME}.dsn'))
-    # 5V routed 0.5 wide (the FP008's 200 mA), 3V3 0.3 (0.3 still meets the RP2354A's 0.4 pitch pins with 0.12
-    # clearance; the core's 3V3 is ~50 mA): net classes written into the DSN for freerouting
+    # 5V routed 0.5 wide (the FP008's 200 mA), 3V3 0.3 (f16: the C6's BLE peaks; f6..f15 the RP2354A's 0.4 pitch
+    # pins): net classes written into the DSN for freerouting
     d = open(f'{NAME}.dsn').read()
     i = d.index('    (class kicad_default'); j = d.index('(circuit', i)
     body = d[i:j]
@@ -777,6 +730,20 @@ else:
         # by hand; f12: the pins' escapes (HAND) go into the DSN as fixed wiring and freerouting does the rest, so the
         # .ses is taken as it is
         print('pruned dangling', prune_dangling(b, [t for t in b.GetTracks() if t.GetClass() != 'PCB_VIA' and not t.IsLocked()]))
+        # f16: freerouting 2.4.1 left vias joining two B.Cu tracks with nothing on F (DRC via_dangling): drop them, the
+        # tracks' ends still meet there
+        lone = []
+        for v in [t for t in b.GetTracks() if t.GetClass() == 'PCB_VIA']:
+            q = v.GetPosition()
+            on = {lay for lay in (pcbnew.F_Cu, pcbnew.B_Cu)
+                  if any(o.GetNetCode() == v.GetNetCode() and o.IsOnLayer(lay) and o.HitTest(q) for o in b.GetPads())
+                  or any(t.GetClass() != 'PCB_VIA' and t.GetNetCode() == v.GetNetCode() and t.GetLayer() == lay
+                         and q in (t.GetStart(), t.GetEnd()) for t in b.GetTracks())}
+            if len(on) == 1 and v.GetNetname() != 'GND':
+                lone.append(v)
+        for v in lone:
+            b.Remove(v)
+        print('one-layer vias dropped', len(lone))
     stitch(b)
     b.Save(f'{NAME}.kicad_pcb')
     # GND pour on both layers, filled on a reloaded board; pieces with no way to GND are dropped

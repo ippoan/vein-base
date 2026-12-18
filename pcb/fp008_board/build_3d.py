@@ -1,4 +1,4 @@
-"""3D preview of the FP008 USB board (f13: the board grown above the module, a 1/4" mount hole with its nut, J1 / J2 at the top edge for straight plugs; f12: the heat sink drawn; f11: round holes for the supplied nominal 2 self-tapping screws; f10: slots; f9: the parts face the module, a notch in the bottom edge for the L adapters; J3 vertical) (site/fp008-board/) from the STEP with parts that the CI writes
+"""3D preview of the FP008 USB board (f16: an ESP32-C6-WROOM-1 in the middle for the RP2354A, drawn as a box; f13: the board grown above the module, a 1/4" mount hole with its nut, J1 / J2 at the top edge for straight plugs; f12: the heat sink drawn; f11: round holes for the supplied nominal 2 self-tapping screws; f10: slots; f9: the parts face the module, a notch in the bottom edge for the L adapters; J3 vertical) (site/fp008-board/) from the STEP with parts that the CI writes
 (fab/fp008/fp008_board_v<VER>_full.step, KiCad library models fetched by tools/kicad_3d_models.py) and the CI's
 pos.csv. The two USB-C (HRO TYPE-C-31-M-12) have no model in the KiCad library and are drawn as plain boxes.
     python3 pcb/fp008_board/build_3d.py      # from the repo root, with CadQuery (after the board's CI step)
@@ -45,6 +45,17 @@ def usb(ref):
     x, y, rot = pos[ref]
     b = cq.Workplane().box(USB_W, USB_L, USB_H, centered=(True, False, False)).translate((0, -USB_FRONT, T))
     return flip(b.rotate((0, 0, 0), (0, 0, 1), rot).translate((x, y, 0)))
+
+
+# f16: the ESP32-C6-WROOM-1 (U6) has no model in the KiCad library: a box 18 x 25.5 x 3.2 (datasheet 3.1 +- 0.15), its
+# middle 2.995 over the footprint's origin (the pad rows' middle) toward the antenna (+y)
+ESP_W, ESP_L, ESP_H, ESP_DY = 18.0, 25.5, 3.2, 2.995
+
+
+def esp():
+    x, y, rot = pos['U6']
+    assert rot % 360 == 0, 'U6 turned: the box assumes the antenna at +y'
+    return flip(cq.Workplane().box(ESP_W, ESP_L, ESP_H, centered=(True, True, False)).translate((x, y + ESP_DY, T)))
 
 
 def comp(lst):
@@ -131,10 +142,13 @@ nut = cq.Workplane().polygon(6, NUT_AF / math.cos(math.pi / 6)).extrude(NUT_T).t
 stud = cq.Workplane().circle(STUD_R).extrude(STUD_TIP + T + 6.0).translate((mx, my, -STUD_TIP))
 mount = nut.union(stud)
 lid = cq.Workplane().add(flip(board))
-allparts = comp(sum(groups.values(), []))
+module_c6 = esp()
+allparts = comp(sum(groups.values(), [])).union(module_c6)
 for name, other in (('the board', lid), ('the module (wall, heat sink)', fp), ('the parts', allparts), ('the mount', mount)):
     clash = plugs.intersect(other).val().Volume()
     assert clash < 0.01, f'the plugs hit {name} ({clash:.3f} mm3)'
+clash = cable.intersect(module_c6).val().Volume()
+assert clash < 0.01, f'J3\'s cable hits the C6 ({clash:.3f} mm3)'
 for name, other in (('the module (wall, heat sink, socket)', fp), ('the parts', allparts), ('J3\'s plug and cable', cable),
                     ('the screws', screws)):
     clash = mount.intersect(other).val().Volume()
@@ -151,22 +165,24 @@ parts = [('lid', f'FP008(マニュアル 1.3.1: つば 59.5 × 38.5、後ろの�
          ('plug', f'USB-C のプラグ(まっすぐ、モールド {PLUG_W:g} × {PLUG_T:g} を {PLUG_L:g} の長さで描いた)。上の端から挿し、ケーブルは上からモニターの裏へ', '#8a8f96', 0.6, 'mods', plugs),
          ('mount', f'クリップ型マウントの 1/4"-20 のねじ(外から基板の穴 ⌀6.5 に通す)と薄ナット(対辺 {NUT_AF:g} × 厚さ {NUT_T:g}、FP008 の側)。ねじの先は基板から {STUD_TIP:g} 下まで。FP008 より上なので中のものには当たらない', '#c0603a', 1, 'mods', mount),
          ('screw', '呼び 2 のタッピング × 8 × 4(付属の 2 × 6 に基板の 1.6 を足した長さ。ブラケットの上から FP008 の後ろのねじ穴へ。ブラケットは描いていない。穴の間隔は実測: 前後 25・左右 36.7)', '#6b6f75', 1, 'mods', screws),
-         ('shell', 'USB-C J1(PC へ、上へ伸ばした部分の右)・J2(USB スピーカーなどの機器、ハブのポート 3。左)。どちらも口は上(f13)。KiCad に 3D モデルが無いので外形だけの箱',
+         ('shell', 'USB-C J1(PC へ、上へ伸ばした部分の右)・J2(USB スピーカーなどの機器、ハブのポート 1(f16)。左)。どちらも口は上(f13)。KiCad に 3D モデルが無いので外形だけの箱',
           '#b8bcc2', 1, 'shell', usb('J1').union(usb('J2'))),
          ('conn', 'J3 PicoBlade 53398-0871(MX1.25 8P 縦型、ハウジング 4.7、FP008 のケーブル)', '#f1efe8', 1, 'shell', comp(groups['conn'])),
-         ('ics', 'CH334F(ハブ)・USBLC6 × 2・XC6206(3.3 V)・水晶 12 MHz(RP2354A とそのまわりは Raspberry Pi の参考設計のフットプリントで 3D モデルが無く、出ていない)', '#202326', 1, 'shell',
+         ('esp', f'ESP32-C6-WROOM-1-N8(U6、f16。BLE で血圧計を受信、Wi-Fi は使わない。{ESP_W:g} × {ESP_L:g} × {ESP_H:g} の箱で描いた。アンテナは上(取付穴の側)の 6 で、その下と上の端までは表裏とも銅なし)', '#3a3f45', 1, 'shell', module_c6),
+         ('ics', 'CH334F(ハブ)・USBLC6 × 2・ME6211C33(3.3 V、500 mA)・水晶 12 MHz', '#202326', 1, 'shell',
           comp(groups['ics'])),
          ('pass', 'C・R', '#b08850', 1, 'shell', comp(groups['pass'])),
          ('led', 'D1(電源 LED、内側)', '#d23c3c', 1, 'shell', comp(groups['led'])),
-         ('board', f'基板 f13(FP008 の裏のふた + 上へ伸ばした部分、{size[0]:.0f} × {size[1]:.0f} × {T:g})。部品は内側', '#2f6b45', 1, 'shell', lid)]
+         ('board', f'基板 f16(FP008 の裏のふた + 上へ伸ばした部分、{size[0]:.0f} × {size[1]:.0f} × {T:g})。部品は内側', '#2f6b45', 1, 'shell', lid)]
 dims = [('基板', f'{size[0]:.0f} × {size[1]:.0f} × {T:g}。下は FP008 の後ろの本体の形(角 R12)、f13 で上へ約 16 伸ばした(上の端 y 33、角 R2)。伸ばした部分に J2・取付穴・J1 を横 1 列。切り欠きは無い。部品は内側(FP008 の側、高さ 3.3 まで。J3 は 4.7、プラグを挿すと約 5.7)'),
         ('取付', 'クリップ型マウント(ばねで挟む、角度ノブ付き、上に 1/4"-20 のおねじ)のねじを外(裏)から穴 ⌀6.5(中心 (0, 25.5))に通し、FP008 の側から薄ナット(対辺 11.1・厚さ 4)で締める。穴の中心から半径 7.0 は表裏とも部品・パッド・銅なし。先にナットを締めてから基板を FP008 に付ける(後から締め直せない)'),
         ('固定', 'FP008 の後ろの 4 つのねじ穴(溝のない下穴)に、ブラケットの上から付属と同じ呼び 2 のタッピングで(付属は 2 × 6、基板 1.6 を挟むので 2 × 8)。基板の穴は丸穴 3.4(f15、中心 ±18.4, ±12.5。タッピングが通る)。部品・パッド・線・ビア・ベタは穴の中心から 3.5 離す'),
-        ('J1 / J2', 'J1 = PC へ(x 15.5)、J2 = USB スピーカーなどの機器(ハブのポート 3、x −15.5)。どちらも口は上で、まっすぐのプラグを上から挿す(f13。f5〜f12 の L 字の変換と切り欠きは無くした)。ESD・CC の抵抗・コンデンサーはそれぞれの下(伸ばした部分)'),
-        ('J3', 'MX1.25 8P の縦型(53398-0871)、内側の上の真ん中(f13)。FP008 の中のソケット(真ん中、縁から 10.9)とはプラグ込みで 3.4 空く。プラグは FP008 の側からまっすぐ挿す'),
+        ('J1 / J2', 'J1 = PC へ(x 15.5)、J2 = USB スピーカーなどの機器(ハブのポート 1、x −15.5)。どちらも口は上で、まっすぐのプラグを上から挿す(f13。f5〜f12 の L 字の変換と切り欠きは無くした)。ESD・CC の抵抗・コンデンサーはそれぞれの下(伸ばした部分)'),
+        ('J3', 'MX1.25 8P の縦型(53398-0871)、内側の右、C6 の右に縦向き(f16、1 番が下)。FP008 の中のソケット(真ん中、縁から 10.9)とはプラグ込みで 3.4 空く。ケーブルは C6 の下(C6 は 3.2)を通ってソケットへ。プラグは FP008 の側からまっすぐ挿す'),
+        ('C6', 'ESP32-C6-WROOM-1-N8(U6)を真ん中に縦、アンテナを上へ。ハブのポート 3 の USB Serial/JTAG が PC のシリアル。UART1(GPIO22 ← FP008 の TXD、GPIO23 → RXD)、GPIO15 ← IRQ。裏のテストパッド: BOOT(GPIO9)・GND・EN・TX0・RX0。アンテナの近くに金属(取付のナットまで 約 3.5、クリップ)があるので、BLE の届く距離は実物で確かめる'),
         ('未確認', 'クリップの台が基板の裏のブラケット(y ±22 まで)に乗り上げないか、ブラケットの長さと位置(44、真ん中とみた)、放熱板とソケットの位置の精度(写真から ±1)、本体の角の形、ケーブルの長さ')]
-write_page('fp008-board', 'FP008 USB 基板 f13', [(k, l, c, o, g, s) for k, l, c, o, g, s in parts],
-           'Grow FP008(顔・手のひら静脈)の裏にふたとしてねじで留め、USB-C 1 本で PC につなぐ基板(RP2354A が UART・鍵・シリアル OTA を持つ)。部品は FP008 の内側。f13 で上へ伸ばし、クリップ型マウントでモニターの上に付ける。'
+write_page('fp008-board', 'FP008 USB 基板 f16', [(k, l, c, o, g, s) for k, l, c, o, g, s in parts],
+           'Grow FP008(顔・手のひら静脈)の裏にふたとしてねじで留め、USB-C 1 本で PC につなぐ基板(ESP32-C6 が UART・鍵・シリアル OTA と、BLE での血圧計の受信を持つ)。部品は FP008 の内側。f13 で上へ伸ばし、クリップ型マウントでモニターの上に付ける。'
            'ドラッグで回転、ホイール/ピンチで拡大。分解表示で基板と FP008 が離れる。', dims,
            '基板の部品は KiCad の 3D モデル(CI で取得)、USB-C は外形だけの箱。FP008 は外形だけで、中は仮。単位 mm。', 0,
            [('部品込みの STEP(基板だけ)', STEP)], tz='-6')
