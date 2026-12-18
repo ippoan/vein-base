@@ -263,6 +263,7 @@ jobs:
             site/station-print-b/*
             site/station-print-c/*
             site/station-print-d/*
+            site/station-print-e/*
             site/vein-unit-print/*
             site/fp008-board/*
             fab/vein_unit/*
