@@ -221,6 +221,13 @@ p1 = next(p for p in J4.Pads() if p.GetNumber() == '1')
 px, py = xy(p1.GetPosition())
 J4.Move(pcbnew.VECTOR2I(mm((L.BX1 - DB9_PIN_FACE) - px), -mm((L.DY - 5.54) - py)))
 wire(J4, {'2': 'D2', '3': 'D3', '5': 'GND', '0': 'GND'})
+# v0.90 (user): the DB9 is soldered by hand (JLC's), so other nets keep J4_CLR off its pads, not the 0.15 rule: its
+# pads go into the DSN J4_CLR - 0.15 fatter all round (the DSN carries no per-pad clearance), checked after the import
+J4_CLR = 0.3
+if DSN:
+    for p_ in J4.Pads():
+        g_ = mm(2 * (J4_CLR - 0.15))
+        p_.SetSize(pcbnew.VECTOR2I(p_.GetSize().x + g_, p_.GetSize().y + g_))
 
 # ======== J1 USB-C (power and data) on the back edge, U2 ESD, U3 LDO ========
 USB_GND = {'A1': 'GND', 'A12': 'GND', 'B1': 'GND', 'B12': 'GND', 'S1': 'GND'}
@@ -493,6 +500,18 @@ else:
         for v in lone:
             b.Remove(v)
         print('one-layer vias dropped', len(lone))
+        j4 = next(f for f in b.GetFootprints() if f.GetReference() == 'J4')
+        for p_ in j4.Pads():                        # (round pads: the distance from the centre less the radius)
+            cx_, cy_ = xy(p_.GetPosition())
+            r_ = pcbnew.ToMM(p_.GetSize().x) / 2
+            for t in b.GetTracks():
+                if t.GetNetCode() == p_.GetNetCode() and p_.GetNetCode() > 0:
+                    continue
+                (ax_, ay_), (bx_, by_) = xy(t.GetStart()), xy(t.GetEnd())
+                dx_, dy_ = bx_ - ax_, by_ - ay_
+                u_ = max(0.0, min(1.0, ((cx_ - ax_) * dx_ + (cy_ - ay_) * dy_) / (dx_ * dx_ + dy_ * dy_ or 1)))
+                d_ = math.hypot(ax_ + u_ * dx_ - cx_, ay_ + u_ * dy_ - cy_) - r_ - pcbnew.ToMM(t.GetWidth()) / 2
+                assert d_ >= J4_CLR - 0.01, ('J4', p_.GetNumber(), t.GetNetname(), round(d_, 3))
     stitch(b)
     b.Save(f'{NAME}.kicad_pcb')
     b = pcbnew.LoadBoard(f'{NAME}.kicad_pcb')
