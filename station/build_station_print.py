@@ -897,7 +897,9 @@ def concept_d():
     bx1 = xi1 - 0.05                           # its flange on the +x wall's inside, its shell out through the wall
     yi1 = DY + 15.4 + USBC_L + 1.0             # the back: the USB-C behind the DB9's end on -x of it
     bx0 = xi0 + 0.2
-    pcb = box(bx0, bx1, yi0 + 0.2, yi1 - 0.2, ZB, ZBT)
+    def board(z0, z1):                         # the board's outline (corners chamfered clear of the walls' inside R1.2)
+        return box(bx0, bx1, yi0 + 0.2, yi1 - 0.2, z0, z1).edges('|Z').chamfer(1.0)
+    pcb = board(ZB, ZBT)
     d9, d9shell, d9plug = db9(DY, bx1, 'x+', ZBT, Z_TOP)
     d9tails, d9holes, d9desk = db9_tail_holes(bx1, DY)
     d9_x0 = xy_box(d9)[0]                      # the DB9's body's -x end
@@ -913,10 +915,11 @@ def concept_d():
     assert c6_gap >= 1.0, f'the C6\'s pads are {c6_gap:.2f} off the DB9'
     # behind the C6 (on -x of the DB9's body): MAX3232 (SOIC-16 along y), C1..C5 / R1 / R2, the C6's EN / 3V3 parts
     my0 = cy1 + 1.0
-    u1 = on(cx0 + 1.0, cx0 + 8.0, my0, my0 + 10.4, 0, 1.75)
+    mx0 = xi0 + LEDGE_D + 0.3                  # (the -x wall's ledge behind the C6 stays clear of them in xy)
+    u1 = on(mx0, mx0 + 7.0, my0, my0 + 10.4, 0, 1.75)
     smalls = []
     for i in range(6):
-        x = cx0 + 10.0 + (i % 2) * 3.6
+        x = mx0 + 9.0 + (i % 2) * 3.6
         y = my0 + 0.8 + (i // 2) * 2.4
         smalls.append(on(x, x + 3.0, y, y + 1.5, 0, 0.9))
     caps = union(*smalls)
@@ -924,25 +927,43 @@ def concept_d():
     ux = cx0 + 8.5                             # (its plug's hole 2.9 off the -x wall: nearer left a 0.4 sliver at the corner)
     usb_r = on(ux - USBC_W / 2, ux + USBC_W / 2, yi1 - 0.1 - USBC_L, yi1 - 0.1, 0, USBC_H)
     ldo = on(ux + 6.5, ux + 9.5, yi1 - 5.0, yi1 - 1.5, 0, 1.2)
-    sw1 = on(d9_x0 + 1.0, d9_x0 + 1.0 + SW1_XY[0], yi1 - 0.5 - SW1_XY[1], yi1 - 0.5, 0, SW1_H)
+    sw1x1 = xi1 - LEDGE_D - 0.3                # SW1 on -x of the back-right ledge
+    sw1 = on(sw1x1 - SW1_XY[0], sw1x1, yi1 - 0.5 - SW1_XY[1], yi1 - 0.5, 0, SW1_H)
     zc = ZBT + USBC_H / 2
     usb = box(ux - USBC_PLUG[0] / 2, ux + USBC_PLUG[0] / 2, yi1 + 0.5, yi1 + 20.0, zc - USBC_PLUG[1] / 2, zc + USBC_PLUG[1] / 2)
     grove, groveplug = grove_at(gx, gf, 'y-', ZBT, out=gf - (yi0 - 10.0), back=HY20_DEPTH, w=HY20_W, h=HY20_H)
     j6_gap = DY - DB9_HALF_W - (gf + HY20_DEPTH)
     assert j6_gap >= 0.3 - 1e-9, f'J6 is {j6_gap:.2f} off the DB9\'s flange'
-    # the board on four bosses (M2 self-tapping, as A), clear of the parts
-    holes = [(xi0 + 2.8, my0 + 13.5), (cx1 - 1.0, my0 + 13.5), (xi0 + 2.8, yi1 - 10.5), (d9_x0 + 2.5, gf + 3.0)]
+    # the board on two bosses (M2 self-tapping, as A) behind the MAX3232 / caps: the front half has no room for one
+    # clear of the parts (the C6, J6, the DB9); the DB9's flange against the +x wall and the floor ribs hold it there
+    holes = [(xi0 + 2.8, my0 + 13.5), (cx1 - 1.0, my0 + 13.5)]
     bs = bosses(holes)
-    wall_cuts = [box(bx1 - 1, xi1 + 5, DY - DB9_SHELL_W - 0.4, DY + DB9_SHELL_W + 0.4, ZBT + 1.6, ZBT + 10.9),  # the DB9's shell
+    # the DB9's shell goes out through the +x wall, so its cut is a slot open to the wall's top (the board drops in
+    # from above with the DB9 on it); a tongue under the lid fills the slot back down to the old top of the cut
+    D9_SLOT_Y, D9_SLOT_Z = DB9_SHELL_W + 0.4, ZBT + 10.9
+    wall_cuts = [box(bx1 - 1, xi1 + 5, DY - D9_SLOT_Y, DY + D9_SLOT_Y, ZBT + 1.6, Z_IN + 1),                    # the DB9's shell
                  grove_hole(gx, yi0, 'y-', ZBT, w=HY20_W + 0.3),                                              # the Grove plug
                  box(ux - USBC_PLUG[0] / 2 - 0.3, ux + USBC_PLUG[0] / 2 + 0.3, yi1 - 1, yi1 + 5,
                      zc - USBC_PLUG[1] / 2 - 0.3, zc + USBC_PLUG[1] / 2 + 0.3)]                               # the USB-C plug
     parts = [('DB9', d9), ('DB9 plug', d9plug), ('DB9 tails', d9tails), ('C6', c6), ('MAX3232', u1), ('C / R', caps),
              ('SW1', sw1), ('USB-C', usb_r), ('LDO', ldo), ('USB plug', usb), ('Grove', grove), ('Grove plug', groveplug)]
     inside = [o for n, o in parts if n not in ('DB9 plug', 'USB plug', 'Grove plug')]   # (the plugs are out past the walls)
+    # the board goes in from above with everything on it, so the lid's ledges keep off all of it in xy (whatever the
+    # height) and the board is notched round them
     tray, lid, size, screws = shell_and_lid(xi0, xi1, yi0, yi1, wall_cuts, [], Z_IN, keep_clear=inside + [d9shell],
-                                            tht=[d9], floor=[bs])
+                                            tht=[d9], floor=[bs], ledge_avoid=[xy_box(o) for o in inside + [d9shell]])
+    way = board(ZBT, Z_IN + 1)   # way: what the board sweeps on its way down
+    for x, y in screws:
+        if abs(x - xi0) < 3 or abs(x - xi1) < 3:
+            x0, x1 = (xi0 - 1, xi0 + LEDGE_D + 0.3) if x < 0 else (xi1 - LEDGE_D - 0.3, xi1 + 1)
+            y0, y1 = y - LEDGE_W / 2 - 0.3, y + LEDGE_W / 2 + 0.3
+        else:
+            y0, y1 = (yi0 - 1, yi0 + LEDGE_D + 0.3) if abs(y - yi0) < 3 else (yi1 - LEDGE_D - 0.3, yi1 + 1)
+            x0, x1 = x - LEDGE_W / 2 - 0.3, x + LEDGE_W / 2 + 0.3
+        pcb = pcb.cut(box(x0, x1, y0, y1, ZB - 1, ZBT + 1))
+        way = way.cut(box(x0, x1, y0, y1, ZB - 1, Z_IN + 2))
     tray = tray.union(bs)
+    lid = lid.union(box(xi1, xi1 + T_WALL, DY - D9_SLOT_Y + 0.15, DY + D9_SLOT_Y - 0.15, D9_SLOT_Z, Z_IN + 0.01))
     for x, y, d in d9holes:
         tray = tray.cut(cyl_z(x, y, d / 2, -T_FLOOR - 1, 1))
     # the Unit NFC on the lid over the DB9 (+x), its Grove end to the front (the cable folds down to J6), on two posts
@@ -952,7 +973,10 @@ def concept_d():
     Z_NFC = max(Z_TOP + 1.0, DB9_TOP + NFC_OFF_DB9)   # a pad 1.0 at least (thinner fails the 1.0 check)
     nfc_holes = [(nx0 + NFC_W / 2 + s * NFC_HOLE_X, ny0 + NFC_HOLE_Y) for s in (-1, 1)]
     if Z_NFC > Z_TOP:
-        lid = lid.union(rbox(nx0, nx0 + NFC_W, ny0, ny0 + NFC_L, Z_TOP - 0.01, Z_NFC, 2.0))
+        # the pad stops 1.0 short of the lid screws' countersinks (the NFC's end overhangs it)
+        py1 = min([ny0 + NFC_L] + [y - CSK / 2 - 1.0 for x, y in screws if nx0 - CSK / 2 < x < nx0 + NFC_W + CSK / 2
+                                   and y > ny0 + NFC_L / 2])
+        lid = lid.union(rbox(nx0, nx0 + NFC_W, ny0, py1, Z_TOP - 0.01, Z_NFC, 2.0))
     for x, y in nfc_holes:
         lid = lid.union(cyl_z(x, y, NFC_POST_D / 2, Z_NFC - 0.01, Z_NFC + NFC_H - 0.3)) \
             .cut(cyl_z(x, y, PILOT_B / 2, Z_NFC + NFC_H - SCREW_NFC_B, Z_NFC + NFC_H + 1))
@@ -962,9 +986,23 @@ def concept_d():
     ant_under = max(0.0, cx1 - nx0)            # the NFC's footprint over the C6's antenna (x)
     parts += [('NFC', nfc)]
     bad = check((tray.cut(bs), lid), parts)
-    pcb_v = pcb.cut(box(bx1 - 0.01, bx1 + 1, 0, 0, 0, 0)) if False else pcb
+    pcb_v = pcb
     for x, y in holes:
         pcb_v = pcb_v.cut(cyl_z(x, y, 1.1, ZB - 1, ZBT + 1))
+    # assembly: the board with everything on it drops straight down into the body (nothing of the body over it)
+    # and sits clear of it; the lid then comes down onto it
+    body = tray.cut(bs)
+    v = body.intersect(pcb_v).val().Volume()
+    if v > 0.01:
+        bad.append(f'case/board {v:.2f}')
+    v = body.intersect(way).val().Volume()
+    if v > 0.01:
+        bad.append(f'board cannot drop in ({v:.2f} of the body over it)')
+    for n, o in [('DB9 shell', d9shell)] + [(n, o) for n, o in parts if n not in ('DB9 plug', 'USB plug', 'Grove plug', 'NFC', 'DB9 tails')]:
+        bb = o.val().BoundingBox()
+        v = body.intersect(box(bb.xmin, bb.xmax, bb.ymin, bb.ymax, bb.zmax, Z_IN + 1)).val().Volume()
+        if v > 0.01:
+            bad.append(f'{n} cannot drop in ({v:.2f} of the body over it)')
     size = (size[0], size[1], Z_NFC + NFC_H + T_FLOOR)
     print('d: inside %.1f x %.1f, the C6 %.2f off the DB9, J6 %.2f off it, the NFC over %.1f of the antenna\'s width; '
           'the DB9\'s tails %.2f over the desk' % (xi1 - xi0, yi1 - yi0, c6_gap, j6_gap, ant_under, d9desk))
@@ -1038,7 +1076,9 @@ for key, fn, title in (('a', concept_a, 'A 一列(薄型)'), ('b', concept_b, 'B
            f'フードをかぶせて床に載せる。床の裏から M2 × {SCREW_B:g} の皿小ねじ 9 本をフードの柱と棚の壁へ締める(基板も挟まる)。'
            'NFC を棚に載せて(Grove の端を手前に)柱を穴に通し、上からワッシャーを入れたねじ 2 本で留め、ケーブルを手前で折り返して J6 に挿す。') if key == 'b' else \
         (f'ねじの部品表: M2 × {SCREW_B:g} 皿小ねじ × 5(フード 4、VoiceS3R 1)。組み立て: 基板を床に落とし込み(VoiceS3R の柱の肩に載る)、VoiceS3R を J1 / J2 に挿して床の裏からねじで留める。'
-         '指静脈を基板に載せてケーブルを J3 に上から挿し、余りを指静脈の両側面に折り返して、フードをかぶせ、床の裏から 4 本で締める(基板も挟まる)。VoiceS3R のねじは締めすぎない。') if key == 'c' else ''
+         '指静脈を基板に載せてケーブルを J3 に上から挿し、余りを指静脈の両側面に折り返して、フードをかぶせ、床の裏から 4 本で締める(基板も挟まる)。VoiceS3R のねじは締めすぎない。') if key == 'c' else \
+        ('組み立て: 部品の付いた基板を本体に上から落とし込む(DB9 の口の筒は右の壁の上から開いた溝に入る。ふたの受けは部品の真上を避けて基板の切り欠きに入る)→ 床のボス 2 か所に M2 タッピングねじ → '
+         'ふたをかぶせる(ふたの裏の舌が DB9 の溝の上を埋める)→ M2 × 5 の皿タッピングねじ 3 本 → Unit NFC を台に載せて上から 2 本。') if key == 'd' else ''
     write_page(f'station-print-{key}', f'案 {title}', view,
                f'Vein Station を 3D 印刷の箱にする試作案 {title}。基板も作り直す前提で、部品の置き場所だけを決めた形。'
                + bom + 'ドラッグで回転、ホイール/ピンチで拡大。', dims,
