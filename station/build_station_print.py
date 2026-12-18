@@ -1008,7 +1008,7 @@ def concept_d():
     bad = check((tray.cut(bs), lid), parts)
     pcb_v = pcb
     for x, y in holes:
-        pcb_v = pcb_v.cut(cyl_z(x, y, 1.1, ZB - 1, ZBT + 1))
+        pcb_v = pcb_v.cut(cyl_z(x, y, 1.25, ZB - 1, ZBT + 1))
     # assembly: the board with everything on it drops straight down into the body (nothing of the body over it)
     # and sits clear of it; the lid then comes down onto it
     body = tray.cut(bs)
@@ -1162,7 +1162,7 @@ def concept_e():
     bad = check((tray.cut(bs), cover), parts)
     pcb_v = pcb
     for x, y in holes:
-        pcb_v = pcb_v.cut(cyl_z(x, y, 1.1, ZB - 1, ZBT + 1))
+        pcb_v = pcb_v.cut(cyl_z(x, y, 1.25, ZB - 1, ZBT + 1))
     for n, o in (('board', pcb_v),):
         for case_n, case in (('floor', tray.cut(bs)), ('cover', cover)):
             v = case.intersect(o).val().Volume()

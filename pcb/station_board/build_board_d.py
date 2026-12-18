@@ -254,8 +254,11 @@ for xv in (xa, xb):
     via('5V', xv, yv, locked=True)
 
 # ======== H1 / H2: M2 self-tapping screws into the floor's bosses ========
+HOLE_D = 2.5          # v0.94 (user): the case E's M2 x 10 (JLCMC ST2) self-tapping screws pass through (2.2 may bite)
 for i, (x, y) in enumerate(L.HOLES, 1):
-    load('MountingHole.pretty', 'MountingHole_2.2mm_M2', f'H{i}', 'M2', x, y)
+    h = load('MountingHole.pretty', 'MountingHole_2.2mm_M2', f'H{i}', 'M2', x, y)
+    for p_ in h.Pads():                         # NPTH: the hole is the pad
+        p_.SetDrillSize(pcbnew.VECTOR2I(mm(HOLE_D), mm(HOLE_D))); p_.SetSize(pcbnew.VECTOR2I(mm(HOLE_D), mm(HOLE_D)))
 
 
 def box(bb_):
