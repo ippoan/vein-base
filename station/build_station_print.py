@@ -14,7 +14,12 @@ two concepts to compare, the case and the parts' places only (the board is not r
   C  A's one row without the DB9 (no RS232, no NFC: J1 / J2 and J3 only): J3 | the vein module under B's hood (its
      cable's slack along both its long sides) | the VoiceS3R at the +y end (USB-C on the end face), no walls round it,
      held down by B's stepped post and screw. The hood's four screws all go through the board.
-The boards are drawn and routed (pcb/station_board/build_board.py print_a / print_b / print_c).
+  D  (2026-12-18, the user's) B without the vein module, an ESP32-C6-WROOM-1 on the board for the VoiceS3R (BLE for a
+     blood pressure monitor; no PORT.A, no audio), RS232 and the NFC kept: a closed box (walls all round, a flat
+     lid; the C6 covered, the side opposite the DB9 closed), out of it the DB9 (+x), the Grove for the NFC (front)
+     and the USB-C (back) only; the Unit NFC on the lid over the DB9. Placement only: its board (print_d) is not
+     drawn yet.
+The boards are drawn and routed (pcb/station_board/build_board.py print_a / print_b / print_c; D's not yet).
 Both: a tray (floor 1.6, walls 1.8) with bosses for the board (2 high, M2 self-tapping), a flat lid (1.8) with a
 locating rim. A: the vein module on four posts from the floor; the lid is notched round the DB9 (which stands up
 through it) and the VoiceS3R's plugs, so it comes down to the cable's slack. B (v0.50): a floor (2.0) with ribs and
@@ -866,10 +871,123 @@ VEIN_NOTE['c'] = (
     'DB9 を外したので、MAX3232・C1〜C5・R1 / R2・SW1・J6(Grove)も無い。NFC なし(RS232 の要らない所向け)。'
     f'VoiceS3R は +y の端で、USB-C は +y の端面。まわりに壁もふたも無く(基板と床だけ)、基板から 3.5 浮き(実測)、床から立てた段付きの柱(⌀{2 * ATOM_POST_R0:g} の肩が基板を受け、⌀{2 * ATOM_POST_R:g} が基板の丸い切り欠き ⌀{2 * ATOM_CUT_R:g} を通る)を通した '
     f'M2 × {SCREW_B:g} の皿小ねじで底の中心の M2 穴に留める(穴に {-T_FLOOR_B + SCREW_B - Z_ATOM_B - ATOM_RECESS:.1f} 入る)')
-RIB_SHOWN = {'a': RIB_FLOOR, 'b': ZB, 'c': ZB}   # the floor ribs' height in the table (B: up to the board)
+
+# ---- D (2026-12-18, the user's): B without the vein module, an ESP32-C6-WROOM-1 on the board for the VoiceS3R (BLE for
+# a blood pressure monitor, no Wi-Fi; its PORT.A gone, no audio), RS232 (DB9, MAX3232, SW1) and the NFC kept. A closed
+# box (walls all round and a flat lid: the C6 is covered, the side opposite the DB9 closed); out of it come the DB9
+# (+x face), the Grove for the NFC (front, -y) and the USB-C (back, +y) only. The Unit NFC on the lid over the DB9.
+# Placement only (the board, build_board.py print_d, is not drawn yet): the parts as their footprints' boxes.
+C6_W, C6_L, C6_H = 18.0, 25.5, 3.2            # ESP32-C6-WROOM-1 (datasheet v1.4: 18 x 25.5 x 3.1 +- 0.15)
+C6_PAD = 0.5                                  # its pads 0.5 out past its sides (land pattern)
+C6_ANT = 6.0                                  # its antenna at one end, 6 deep: no copper under it
+USBC_W, USBC_L, USBC_H = 8.94, 7.35, 3.26     # HRO TYPE-C-31-M-12 (as fp008_board)
+USBC_PLUG = (12.2, 6.5)                       # a straight plug's overmold (as fp008_board)
+SCREW_LID_D = 5.0                             # (the lid's screws: shell_and_lid)
+
+
+def concept_d():
+    Z_IN = DB9_TOP + 0.4                       # the lid's underside 0.4 over the DB9
+    Z_TOP = Z_IN + T_TOP
+    xi0, xi1 = -17.5, 17.5                     # inside 35: the C6 (19 with its pads) beside the DB9's body (12.7)
+    yi0 = 0.0
+    # the front, from -y: J6 (HY2.0, opening -y, before the DB9 on +x) and the C6 on -x, its antenna to the front
+    gx = 9.6                                   # J6 in front of the DB9's body (its plug's hole 1.6 off the +x wall)
+    gf = yi0 + 0.3                             # its front 0.3 inside the front wall
+    DY = gf + HY20_DEPTH + J6_DB9_B + 15.4     # the DB9's middle (its flange ±15.4 along y)
+    bx1 = xi1 - 0.05                           # its flange on the +x wall's inside, its shell out through the wall
+    yi1 = DY + 15.4 + USBC_L + 1.0             # the back: the USB-C behind the DB9's end on -x of it
+    bx0 = xi0 + 0.2
+    pcb = box(bx0, bx1, yi0 + 0.2, yi1 - 0.2, ZB, ZBT)
+    d9, d9shell, d9plug = db9(DY, bx1, 'x+', ZBT, Z_TOP)
+    d9tails, d9holes, d9desk = db9_tail_holes(bx1, DY)
+    d9_x0 = xy_box(d9)[0]                      # the DB9's body's -x end
+    # the C6 upright on -x, its antenna to the front (-y), the front wall 0.5 off it; the copper-free antenna area
+    # runs out to the front edge. The Unit NFC on the lid is kept off over the DB9 (+x) away from it
+    cx0 = xi0 + 0.3 + C6_PAD
+    cx1 = cx0 + C6_W
+    cy0 = yi0 + 0.5
+    cy1 = cy0 + C6_L
+    c6 = on(cx0, cx1, cy0, cy1, 0, C6_H)
+    ant = on(cx0, cx1, cy0, cy0 + C6_ANT, C6_H - 0.01, C6_H + 0.01)
+    c6_gap = d9_x0 - (cx1 + C6_PAD)
+    assert c6_gap >= 1.0, f'the C6\'s pads are {c6_gap:.2f} off the DB9'
+    # behind the C6 (on -x of the DB9's body): MAX3232 (SOIC-16 along y), C1..C5 / R1 / R2, the C6's EN / 3V3 parts
+    my0 = cy1 + 1.0
+    u1 = on(cx0 + 1.0, cx0 + 8.0, my0, my0 + 10.4, 0, 1.75)
+    smalls = []
+    for i in range(6):
+        x = cx0 + 10.0 + (i % 2) * 3.6
+        y = my0 + 0.8 + (i // 2) * 2.4
+        smalls.append(on(x, x + 3.0, y, y + 1.5, 0, 0.9))
+    caps = union(*smalls)
+    # the back strip: the USB-C (opening +y on the back wall) on -x, the LDO beside it, SW1 behind the DB9 (lid off to set)
+    ux = cx0 + 8.5                             # (its plug's hole 2.9 off the -x wall: nearer left a 0.4 sliver at the corner)
+    usb_r = on(ux - USBC_W / 2, ux + USBC_W / 2, yi1 - 0.1 - USBC_L, yi1 - 0.1, 0, USBC_H)
+    ldo = on(ux + 6.5, ux + 9.5, yi1 - 5.0, yi1 - 1.5, 0, 1.2)
+    sw1 = on(d9_x0 + 1.0, d9_x0 + 1.0 + SW1_XY[0], yi1 - 0.5 - SW1_XY[1], yi1 - 0.5, 0, SW1_H)
+    zc = ZBT + USBC_H / 2
+    usb = box(ux - USBC_PLUG[0] / 2, ux + USBC_PLUG[0] / 2, yi1 + 0.5, yi1 + 20.0, zc - USBC_PLUG[1] / 2, zc + USBC_PLUG[1] / 2)
+    grove, groveplug = grove_at(gx, gf, 'y-', ZBT, out=gf - (yi0 - 10.0), back=HY20_DEPTH, w=HY20_W, h=HY20_H)
+    j6_gap = DY - DB9_HALF_W - (gf + HY20_DEPTH)
+    assert j6_gap >= 0.3 - 1e-9, f'J6 is {j6_gap:.2f} off the DB9\'s flange'
+    # the board on four bosses (M2 self-tapping, as A), clear of the parts
+    holes = [(xi0 + 2.8, my0 + 13.5), (cx1 - 1.0, my0 + 13.5), (xi0 + 2.8, yi1 - 10.5), (d9_x0 + 2.5, gf + 3.0)]
+    bs = bosses(holes)
+    wall_cuts = [box(bx1 - 1, xi1 + 5, DY - DB9_SHELL_W - 0.4, DY + DB9_SHELL_W + 0.4, ZBT + 1.6, ZBT + 10.9),  # the DB9's shell
+                 grove_hole(gx, yi0, 'y-', ZBT, w=HY20_W + 0.3),                                              # the Grove plug
+                 box(ux - USBC_PLUG[0] / 2 - 0.3, ux + USBC_PLUG[0] / 2 + 0.3, yi1 - 1, yi1 + 5,
+                     zc - USBC_PLUG[1] / 2 - 0.3, zc + USBC_PLUG[1] / 2 + 0.3)]                               # the USB-C plug
+    parts = [('DB9', d9), ('DB9 plug', d9plug), ('DB9 tails', d9tails), ('C6', c6), ('MAX3232', u1), ('C / R', caps),
+             ('SW1', sw1), ('USB-C', usb_r), ('LDO', ldo), ('USB plug', usb), ('Grove', grove), ('Grove plug', groveplug)]
+    inside = [o for n, o in parts if n not in ('DB9 plug', 'USB plug', 'Grove plug')]   # (the plugs are out past the walls)
+    tray, lid, size, screws = shell_and_lid(xi0, xi1, yi0, yi1, wall_cuts, [], Z_IN, keep_clear=inside + [d9shell],
+                                            tht=[d9], floor=[bs])
+    tray = tray.union(bs)
+    for x, y, d in d9holes:
+        tray = tray.cut(cyl_z(x, y, d / 2, -T_FLOOR - 1, 1))
+    # the Unit NFC on the lid over the DB9 (+x), its Grove end to the front (the cable folds down to J6), on two posts
+    # through its holes, screwed from above (M2 x 8 pan head and washers, as B); NFC_OFF_DB9 over the DB9's top
+    xo1 = xi1 + T_WALL
+    nx0, ny0 = xo1 - NFC_W, yi0 - T_WALL
+    Z_NFC = max(Z_TOP + 1.0, DB9_TOP + NFC_OFF_DB9)   # a pad 1.0 at least (thinner fails the 1.0 check)
+    nfc_holes = [(nx0 + NFC_W / 2 + s * NFC_HOLE_X, ny0 + NFC_HOLE_Y) for s in (-1, 1)]
+    if Z_NFC > Z_TOP:
+        lid = lid.union(rbox(nx0, nx0 + NFC_W, ny0, ny0 + NFC_L, Z_TOP - 0.01, Z_NFC, 2.0))
+    for x, y in nfc_holes:
+        lid = lid.union(cyl_z(x, y, NFC_POST_D / 2, Z_NFC - 0.01, Z_NFC + NFC_H - 0.3)) \
+            .cut(cyl_z(x, y, PILOT_B / 2, Z_NFC + NFC_H - SCREW_NFC_B, Z_NFC + NFC_H + 1))
+    nfc = rbox(nx0, nx0 + NFC_W, ny0, ny0 + NFC_L, Z_NFC, Z_NFC + NFC_H, 2.0)
+    for x, y in nfc_holes:
+        nfc = nfc.cut(cyl_z(x, y, NFC_HOLE_D / 2, Z_NFC - 1, Z_NFC + NFC_H + 1))
+    ant_under = max(0.0, cx1 - nx0)            # the NFC's footprint over the C6's antenna (x)
+    parts += [('NFC', nfc)]
+    bad = check((tray.cut(bs), lid), parts)
+    pcb_v = pcb.cut(box(bx1 - 0.01, bx1 + 1, 0, 0, 0, 0)) if False else pcb
+    for x, y in holes:
+        pcb_v = pcb_v.cut(cyl_z(x, y, 1.1, ZB - 1, ZBT + 1))
+    size = (size[0], size[1], Z_NFC + NFC_H + T_FLOOR)
+    print('d: inside %.1f x %.1f, the C6 %.2f off the DB9, J6 %.2f off it, the NFC over %.1f of the antenna\'s width; '
+          'the DB9\'s tails %.2f over the desk' % (xi1 - xi0, yi1 - yi0, c6_gap, j6_gap, ant_under, d9desk))
+    view = [('shell', f'ふた(平板、M2 皿タッピングで本体の受けに締める。上に Unit NFC を DB9 の上に寄せて載せ、柱 2 本を穴に通して上から M2 × {SCREW_NFC_B:g} で留める)', '#2b2f33', 0.45, 'shell', lid),
+            ('c6', f'ESP32-C6-WROOM-1-N8({C6_W:g} × {C6_L:g} × {C6_H:g}、左の列に縦。アンテナ(手前の {C6_ANT:g}、赤)は手前の壁の側で、その下と手前の縁までは基板の銅なし)。ふたで覆い、外に出るのは USB-C だけ', '#3a3f45', 1, 'mods', c6),
+            ('ant', 'C6 のアンテナの位置', '#d23c3c', 1, 'mods', ant),
+            ('pcb', 'station 基板 print_d(未作成、外形と穴だけ)', '#1f7a4d', 1, 'mods', pcb_v),
+            ('db9', 'DB9 オス(右の面、口の筒は右の壁を通って外へ)', '#8a8f96', 1, 'mods', d9.union(d9shell)), ('db9plug', 'DB9 プラグ', '#5c6166', 1, 'mods', d9plug),
+            ('u1', 'MAX3232・C1〜C5・R1 / R2・C6 まわりの C / R(C6 の奥)', '#202326', 1, 'mods', u1.union(caps)),
+            ('sw1', 'SW1 DIP(奥、DB9 の後ろ。ふたを開けて切り替え)', '#c0392b', 1, 'mods', sw1),
+            ('usbc', 'USB-C(奥の面、口は +y)と 3.3 V の LDO', '#b8bcc2', 1, 'mods', usb_r.union(ldo)),
+            ('usb', 'USB-C のプラグ(まっすぐ)', '#24292d', 1, 'mods', usb),
+            ('grove', 'J6 Grove(HY2.0、手前の面、口は手前)とプラグ。NFC のケーブルは手前で折り返して挿す', '#c47f0e', 1, 'mods', grove.union(groveplug)),
+            ('nfc', f'Unit NFC(ふたの上、DB9 の上に寄せる。DB9 の上面から {Z_NFC - DB9_TOP:.1f})', '#e8e4da', 1, 'mods', nfc),
+            ('lid', '本体(床・壁・基板のボス・ふたのねじの受け・リブ、MJF PA12 で造形)。DB9 の反対(左)の面は閉じる', '#8fa09c', 0.9, 'lid', tray)]
+    return view, bad, size, tray, lid, [(x, y) for x, y in screws] if screws and not isinstance(screws[0], tuple) else screws, Z_TOP
+
+VEIN_NOTE['d'] = '指静脈なし(B から外した)。フードも無く、壁で囲った箱とふた。C6 はふたで覆い、外に出るのは USB-C・DB9・NFC の Grove だけ。VoiceS3R の PORT.A(Grove)と音声は無い。'
+RIB_SHOWN = {'a': RIB_FLOOR, 'b': ZB, 'c': ZB, 'd': RIB_FLOOR}   # the floor ribs' height in the table (B: up to the board)
 out = os.path.join(ROOT, 'station')
 failed = []
-for key, fn, title in (('a', concept_a, 'A 一列(薄型)'), ('b', concept_b, 'B 2 列(短い)'), ('c', concept_c, 'C 一列(DB9 なし)')):
+for key, fn, title in (('a', concept_a, 'A 一列(薄型)'), ('b', concept_b, 'B 2 列(短い)'), ('c', concept_c, 'C 一列(DB9 なし)'),
+                        ('d', concept_d, 'D B の指静脈なし・ESP32-C6')):
     view, bad, size, tray, lid, screws, z_top = fn()
     vol = (tray.val().Volume() + lid.val().Volume()) / 1000
     print(key, 'outer %.1f x %.1f x %.1f' % size, 'volume %.1f cm3' % vol, 'screws', [(round(x, 1), round(y, 1)) for x, y in screws],
