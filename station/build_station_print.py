@@ -1081,6 +1081,8 @@ def concept_e():
     usb_r = on(ux - USBC_W / 2, ux + USBC_W / 2, PD.USB_FRONT - USBC_L, PD.USB_FRONT, 0, USBC_H)
     ldo = on(PD.U3_XY[0] - 1.5, PD.U3_XY[0] + 1.5, PD.U3_XY[1] - 1.5, PD.U3_XY[1] + 1.5, 0, 1.2)
     r89 = on(PD.U4_XY[0] - 2.0, PD.U4_XY[0] + 2.0, PD.U4_XY[1] - 2.0, PD.U4_XY[1] + 6.0, 0, 1.0)   # the USB hub (U4) and its crystal (v0.95)
+    bbx, bby = PD.BOOT_XY                       # the BOOT button (v0.98)
+    bootsw = on(bbx - 1.5, bbx + 1.5, bby - 2.8, bby + 2.8, 0, PD.BOOT_H)
     zc = ZBT + USBC_H / 2
     usb = box(ux - USBC_PLUG[0] / 2, ux + USBC_PLUG[0] / 2, yi1 + 0.5, yi1 + 20.0, zc - USBC_PLUG[1] / 2, zc + USBC_PLUG[1] / 2)
     # v0.95: J5 (the hub's port for a camera) right of J1, and its plug
@@ -1165,9 +1167,11 @@ def concept_e():
                           -1, zc + USBC_PLUG[1] / 2 + 0.3))
     # the cover's ribs (JLC3DP: against warping) under its roof, clear of J6 and the posts
     lr = rib_grid(xi0 + 0.5, CXR - 0.5, yi0 + 0.5, yi1 - 0.5, Z_IN - RIB_LID, Z_IN + 0.01,
-                  [bb_xy(grove, 0.5)] + [(x - COL_R2 - 0.5, x + COL_R2 + 0.5, y - COL_R2 - 0.5, y + COL_R2 + 0.5) for x, y in holes] + [bb_xy(usb_r, 0.5)])
+                  [bb_xy(grove, 0.5)] + [(x - COL_R2 - 0.5, x + COL_R2 + 0.5, y - COL_R2 - 0.5, y + COL_R2 + 0.5) for x, y in holes] + [bb_xy(usb_r, 0.5), (bbx - 2.5, bbx + 2.5, bby - 2.5, bby + 2.5)])
     if lr is not None:
         cover = cover.union(lr)
+    # v0.98: a hole over the BOOT button (under the NFC: only for a board that will not start, with the NFC off)
+    cover = cover.cut(cyl_z(bbx, bby, 1.5, Z_IN - 1, Z_TOP + 1))
     # the Unit NFC on the cover: its right side 0.1 short of the DB9's body, its back end at the back face, its front
     # (the Grove end) 1.0 behind the C6's antenna; screwed to two posts through its holes (M2 x 8 pan head, washers)
     nx1 = d9_x0 - 0.1
@@ -1192,7 +1196,7 @@ def concept_e():
         nfc = nfc.cut(cyl_z(x, y, NFC_HOLE_D / 2, Z_NFC - 1, Z_NFC + NFC_H + 1))
     assert NFC_UP >= 1.3 + 0.3, 'the NFC on the screw heads'   # (pan head 1.3)
     parts = [('DB9', d9.union(d9shell)), ('DB9 plug', d9plug), ('DB9 tails', d9tails), ('C6', c6), ('SP3232E', u1),
-             ('C / R', caps), ('USB hub', r89), ('USB-C', usb_r), ('LDO', ldo), ('USB plug', usb), ('USB plug 2', usb5), ('Grove', grove),
+             ('C / R', caps), ('USB hub', r89), ('BOOT', bootsw), ('USB-C', usb_r), ('LDO', ldo), ('USB plug', usb), ('USB plug 2', usb5), ('Grove', grove),
              ('Grove plug', groveplug), ('NFC', nfc)]
     bad = check((tray.cut(bs), cover), parts)
     pcb_v = pcb
@@ -1216,6 +1220,7 @@ def concept_e():
             ('db9', 'DB9 オス(右の面。カバーなし)', '#8a8f96', 1, 'mods', d9.union(d9shell)), ('db9plug', 'DB9 プラグ', '#5c6166', 1, 'mods', d9plug),
             ('u1', 'SP3232E・C / R', '#202326', 1, 'mods', u1.union(caps)),
             ('sw1', 'USB ハブ CH334F と水晶(v0.95、カメラ用)', '#c0392b', 1, 'mods', r89),
+            ('sw', 'BOOT ボタン(v0.98。空の基板に書くとき、押しながら USB を挿す)', '#d9a400', 1, 'mods', bootsw),
             ('usbc', 'USB-C 2 つ(奥の面、左 J1 = PC、右 J5 = カメラ、v0.95 の USB ハブ CH334F から)と LDO', '#b8bcc2', 1, 'mods', usb_r.union(ldo)),
             ('usb', 'USB-C のプラグ(左が PC、右がカメラ)', '#24292d', 1, 'mods', usb.union(usb5)),
             ('grove', 'J6 Grove(手前、カバーの右の縁の下)とプラグ', '#c47f0e', 1, 'mods', grove.union(groveplug)),

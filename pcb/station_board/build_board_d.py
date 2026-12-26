@@ -7,7 +7,7 @@ station/print_d_layout.py (case coords = board coords: x left -> right, y front 
     front wall, nothing (tracks, vias, pour, F and B) under it and out to the front edge (ANT_KEEP). Its USB
     Serial/JTAG is the USB-C (flashing and the log), UART1 (GPIO10 TX / GPIO11 RX) U1 (RS-232), I2C (GPIO4 SDA /
     GPIO5 SCL) the Grove J6 for the Unit NFC. EN: 10 k up, 1 uF down; GPIO8 (a strap) 10 k up; GPIO9 (BOOT) on a
-    test pad. Test pads on B (the floor side): BOOT, GND, EN, TX0, RX0.
+    test pad and (v0.98) the button SW1. Test pads on B (the floor side): BOOT, GND, EN, TX0, RX0.
   - J1 USB-C (HRO TYPE-C-31-M-12) on the back edge, opening +y: 5.1 k on CC1 / CC2 (a sink), U2 USBLC6-2SC6 on D+ / D-,
     U3 ME6211C33 (500 mA: the C6's BLE TX peaks 130..309 mA) 5 V -> 3.3 V. The Grove's 5 V is the USB's.
   - U1 SP3232EEY (MAX3232's pinout, TSSOP-16; LCSC C13482, a JLC Basic part), J4 DB9 male RA on the +x edge (its
@@ -202,6 +202,19 @@ for i, (ref, n) in enumerate(TP):
     t.SetAttributes(t.GetAttributes() | pcbnew.FP_EXCLUDE_FROM_POS_FILES | pcbnew.FP_EXCLUDE_FROM_BOM)
     t.Reference().SetVisible(False)
 
+# ======== SW1 BOOT (v0.98): GPIO9 to GND while the USB goes in = the ROM's download mode ========
+# (a C6 fresh from the reel has no app and keeps resetting its USB: the browser lost it; the test pads TP1 / TP2 stay)
+SW1 = load('vein_base.pretty', 'SW_Push_XUNPU_TS-1088', 'SW1', 'BOOT', *L.BOOT_XY, 90)
+_sp = sorted(SW1.Pads(), key=lambda p: xy(p.GetPosition())[1])        # (the front one beside U6's pin 15)
+_sp[0].SetNet(nets['BOOT']); _sp[1].SetNet(nets['GND'])
+SW1.Reference().SetVisible(False)
+_u15 = next(xy(p.GetPosition()) for p in U6.Pads() if p.GetNumber() == '15')
+_s0 = xy(_sp[0].GetPosition())
+for q0, q1 in ((_u15, (_u15[0], _s0[1] - 1.6)), ((_u15[0], _s0[1] - 1.6), (_s0[0], _s0[1] - 1.6 + _s0[0] - _u15[0])),
+               ((_s0[0], _s0[1] - 1.6 + _s0[0] - _u15[0]), _s0)):
+    t = pcbnew.PCB_TRACK(b); t.SetStart(P(*q0)); t.SetEnd(P(*q1)); t.SetWidth(mm(0.2)); t.SetLayer(pcbnew.F_Cu)
+    t.SetNet(nets['BOOT']); t.SetLocked(True); b.Add(t)
+
 # ======== J6 Grove (HY2.0, its own footprint as print_b), opening -y ========
 J6 = load('vein_base.pretty', 'HY2.0_CAX_HY2.0-4P-WT_1x04-1MP_P2.00mm_Horizontal', 'J6',
           'Grove HY2.0-4P RA (NFC: SDA GPIO4, SCL GPIO5)', L.GX, L.GY, 0)
@@ -356,6 +369,7 @@ text('RS232 PASSTHROUGH', -5.0, 44.5)
 text('PC', L.USB_X, 49.0)
 text('CAMERA', L.J5_X, 49.0)
 text('J6 1:G 2:5V 3:SDA 4:SCL', 4.5, 10.0 + 6.0)
+text('BOOT', L.BOOT_XY[0], L.BOOT_XY[1] + 3.8, layer=pcbnew.F_SilkS)     # (on F: the button's)
 
 # a pin-1 dot on F.SilkS by every part with a pin 1 (U6's is in its footprint): beside pad 1, outward from the
 # part's middle, the first spot 0.15 off every F pad and out of every other part's courtyard (as fp008_board f16)

@@ -42,6 +42,10 @@ USB_Y = USB_FRONT - 3.65                   # the footprint's origin (its body 3.
 J5_X = USB_X + 13.0                        # (two straight plugs' overmolds, 12.2 wide, side by side)
 U3_XY = (14.0, YI1 - 2.5)
 U4_XY = (-2.6, 29.3)
+# v0.98 (user, 2026-12-26: a blank C6 could not be flashed from the browser): the BOOT button, behind the C6 by the -x
+# edge, pressed from the top (2.0 high)
+BOOT_XY = (-14.9, 31.2)
+BOOT_H = 2.0
 # v0.95: the board is a plain rectangle (D's notches under its ledges and round its corner column are gone: the
 # case E has neither; the case D does not fit this board any more)
 BOARD_NOTCHES = False
