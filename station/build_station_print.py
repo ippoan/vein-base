@@ -1096,7 +1096,10 @@ def concept_e():
     # front wall's lug, and ribs up to the board's underside (B's: they carry it), clear of the DB9's tails and bosses
     holes = PD.HOLES
     bs = union(*[cyl_z(x, y, 2.5, 0, ZB) for x, y in holes])
-    COL_R = 2.2                                # the cover's columns down onto the board round H1 / H2 (parts 2.4 off)
+    # v0.96 (user, 2026-12-26: the printed 2.3 holes would not take the screws; MJF closes long narrow ones): the
+    # cover's three holes 2.7, the columns 2.4 so that 1.05 stays round them (the nearest part 0.7 off)
+    CLEAR_E = 2.7
+    COL_R = 2.4                                # the cover's columns down onto the board round H1 / H2
     # the third screw's lug at the front -x corner, out past the corner (user, 2026-12-18: off J6's plug, which it
     # left 0.15 at the front wall's right end); it stays off the board's chamfered corner and the C6
     LUG, LUG_R = (xo0 + 0.4, yo0 + 0.4), 2.4
@@ -1131,7 +1134,7 @@ def concept_e():
         cover = cover.union(cyl_z(x, y, COL_R, ZBT, Z_IN + 0.01)).union(cyl_z(x, y, COL_R2, ZBT + 1.5, Z_IN + 0.01))
     screws = list(holes) + [LUG]
     for x, y in screws:
-        cover = cover.cut(cyl_z(x, y, CLEAR / 2, ZBT - 1, Z_TOP + 1))
+        cover = cover.cut(cyl_z(x, y, CLEAR_E / 2, ZBT - 1, Z_TOP + 1))
     for x, y in holes:
         cover = cover.cut(cyl_z(x, y, 2.1, Z_TOP - CB, Z_TOP + 1))
     assert -T_FLOOR < Z_TOP - CB - SCREW_E < 0, 'the screw\'s tip in the floor'
@@ -1232,7 +1235,7 @@ for key, fn, title in (('a', concept_a, 'A 一列(薄型)'), ('b', concept_b, 'B
         dims[0] = ('外形', '%.1f × %.1f × %.1f(幅 × 奥行 × 高さ、NFC / DB9 の上面まで。手前の耳を含む)' % size)
         dims[1] = ('体積', '%.1f cm³(床 + カバー)' % vol)
         dims[4] = ('基板', 'station 基板 print_d(D と同じ v0.91)。カバーの柱 2 本が基板の H1 / H2 を上から押さえ、カバーの上からのねじが基板を通って床のボスに締まる(基板だけのねじは無い)。床のリブ(基板の裏まで)が受ける。DB9・J6 の側は壁なし')
-        dims[6] = ('カバー', 'M2 × 10 なべタッピング × 3、どれもカバーの上から(H1 / H2 は頭をカバーに 2.0 沈めて基板ごと床のボスへ、左手前の角の耳は床の柱へ。先は床の中)。位置: '
+        dims[6] = ('カバー', 'M2 × 10 なべタッピング × 3、どれもカバーの上から(貫通穴 ⌀2.7、H1 / H2 は頭をカバーに 2.0 沈めて基板ごと床のボスへ、左手前の角の耳は床の柱へ。先は床の中)。位置: '
                              + ', '.join(f'({x:.1f}, {y:.1f})' for x, y in screws))
     if key == 'd':        # D: one kind of screw (v0.90)
         dims[4] = ('基板', 'station 基板 print_d(pcb/station_board/build_board_d.py、配置・配線済み)。床のボス 2 か所(高さ 2)に M2 × 5 なべタッピングねじで留める(下穴は床まで抜けて 3.4 かかる)。'
