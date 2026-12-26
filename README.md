@@ -24,6 +24,7 @@ M5Stack **Atom VoiceS3R** の下に積むベースです。**指静脈モジュ�
 | Vein Station 3D 印刷の案 E(D と同じ基板、カバーは DB9 だけを避けたコの字、低い形) | https://ippoan.github.io/vein-base/station-print-e/ |
 | 指静脈 Unit(CS75N-B) | https://ippoan.github.io/vein-base/vein-unit-cs/ |
 | 指静脈 Unit(SIC5-9-2B) | https://ippoan.github.io/vein-base/vein-unit-sic/ |
+| Echo + NFC の台(Atom VoiceS3R と Unit NFC を縦一列に載せる 3D 印刷 1 部品。`station/build_echo_nfc_stand.py`) | ページなし。STL / STEP は CI の Artifacts |
 | FP008 の USB 基板(FP008 の裏のふた f16、上へ伸ばしてクリップ型マウントの穴、ESP32-C6(BLE)入り) | https://ippoan.github.io/vein-base/fp008-board/ |
 
 ## 構成
