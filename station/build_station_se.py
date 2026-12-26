@@ -7,8 +7,8 @@ and fails if the enclosure collides with a module, plug or cable.
 Coordinates are the same as build_station.py: x = left→right, `ys` = back→front (Y = -ys), z = 0 at the top surface,
 down is negative.
 
-CoreS3 SE and Unit NFC come from M5Stack's official STL (m5stack/M5_Hardware, MIT, pinned in m5_cad.py; downloaded into
-station/cad/ on first run). Port positions measured from them:
+CoreS3 SE and Unit NFC come from M5Stack's official STL (m5stack/M5_Hardware, MIT, in station/m5_stl/,
+see m5_cad.py). Port positions measured from them:
   CoreS3 SE 54 × 54 × 16.5. Screen landscape, touch buttons at the front. PWR / USB-C / PORT.A are all on the LEFT
   side (back → front); microSD and the reset button on the front; speaker on the right; M-Bus along the right half
   of the bottom. There is no PORT.B / PORT.C on the body.
