@@ -1049,7 +1049,9 @@ def concept_e():
     column. The Unit NFC on the cover, its Grove end to the front but behind the C6's antenna. Three screws, one kind
     (M2 x 12 pan head self-tapping), all from the cover's top (user: through from the cover): two through the cover's
     columns over the board's H1 / H2 and the board into the floor's bosses (the cover clamps the board, as B / C's
-    hood), one into the floor's column in the front wall's lug."""
+    hood), one into the floor's column in the front wall's lug.
+    v0.97 (user, 2026-12-26, from the printed v0.95): the cover goes on over J6 and the LDO, a C round the DB9 alone,
+    with a lug and a screw (M2 x 10) at each of the four corners, six screws in all."""
     xi0, xi1, yi0, yi1 = PD.XI0, PD.XI1, PD.YI0, PD.YI1
     xo0, xo1, yo0, yo1 = xi0 - T_WALL, xi1 + T_WALL, yi0 - T_WALL, yi1 + T_WALL
     gx, gf, DY = PD.GX, PD.GF, PD.DY
@@ -1102,17 +1104,21 @@ def concept_e():
     COL_R = 2.4                                # the cover's columns down onto the board round H1 / H2
     # the third screw's lug at the front -x corner, out past the corner (user, 2026-12-18: off J6's plug, which it
     # left 0.15 at the front wall's right end); it stays off the board's chamfered corner and the C6
-    LUG, LUG_R = (xo0 + 0.4, yo0 + 0.4), 2.4
-    lugcol = cyl_z(*LUG, LUG_R, -0.5, Z_IN)      # (from inside the floor: coplanar bottoms left inner faces)
-    tray = rbox(xo0, xo1, yo0, yo1, -T_FLOOR, 0, 3.0).union(cyl_z(*LUG, LUG_R, -T_FLOOR, 0)).union(lugcol)
-    ribs = rib_grid(xi0, xi1, yi0, yi1, -0.01, ZB, [bb_xy(d9tails, 1.0), bb_xy(lugcol, 1.0)] +
+    # v0.97 (user, 2026-12-26): the same lug at every corner, and each column half the floor's, half the
+    # cover's (up to v0.96 the floor's ran up to the cover's 2.2 roof: a slim post on a 1.6 floor)
+    LUGS, LUG_R = [(x, y) for x in (xo0 + 0.4, xo1 - 0.4) for y in (yo0 + 0.4, yo1 - 0.4)], 2.4
+    Z_LUG = (Z_TOP - T_FLOOR) / 2                # where the halves meet
+    lugcols = [cyl_z(*g, LUG_R, -0.5, Z_LUG) for g in LUGS]   # (from inside the floor: coplanar bottoms left inner faces)
+    tray = rbox(xo0, xo1, yo0, yo1, -T_FLOOR, 0, 3.0).union(union(*[cyl_z(*g, LUG_R, -T_FLOOR, 0) for g in LUGS])) \
+        .union(union(*lugcols))
+    ribs = rib_grid(xi0, xi1, yi0, yi1, -0.01, ZB, [bb_xy(d9tails, 1.0)] + [bb_xy(c, 1.0) for c in lugcols] +
                     [(x - d / 2 - 1.0, x + d / 2 + 1.0, y - d / 2 - 1.0, y + d / 2 + 1.0) for x, y, d in d9holes] +
                     [(x - 3.5, x + 3.5, y - 3.5, y + 3.5) for x, y in holes] +
                     [PD.ledge_notch(x, y) for x, y in PD.LID_LEDGES if x > 0])
     tray = tray.union(bs)
     if ribs is not None:
         tray = tray.union(ribs)
-    for x, y in holes + [LUG]:
+    for x, y in holes + LUGS:
         tray = tray.cut(cyl_z(x, y, PILOT / 2, -T_FLOOR - 1, Z_IN + 1))
     for x, y, d in d9holes:
         tray = tray.cut(cyl_z(x, y, d / 2, -T_FLOOR - 1, 1))
@@ -1121,10 +1127,23 @@ def concept_e():
         .union(box(xo0, xi0, yo0, yo1, 0, Z_IN + 0.01).intersect(outline)) \
         .union(box(xo0, CXR, yo0, yi0, 0, Z_IN + 0.01).intersect(outline)) \
         .union(box(xo0, CXR, yi1, yo1, 0, Z_IN + 0.01).intersect(outline))
-    # the walls stop 0.2 short of the floor's lug column (the corner's ends of the -x and front walls cut square: no
-    # slivers round it)
-    cover = cover.cut(box(xo0 - 5, LUG[0] + LUG_R + 0.2, yo0 - 5, LUG[1] + LUG_R + 0.2, -1, Z_IN))
-    cover = cover.union(cyl_z(*LUG, LUG_R, Z_IN, Z_TOP))         # the lug's cap
+    # v0.97 (user): on to the +x side in front of the DB9 (over J6) and behind it (over the LDO): the roof, the +x wall
+    # and the front / back wall, 0.5 off the DB9's flange (it stands higher than the roof, so the cover is a C round it)
+    dy0, dy1 = xy_box(d9)[2] - 0.5, xy_box(d9)[3] + 0.5
+    for ya, yb, wa, wb in ((yo0, dy0, yo0, yi0), (dy1, yo1, yi1, yo1)):
+        cover = cover.union(box(CXR - 0.01, xo1, ya, yb, Z_IN, Z_TOP).intersect(outline)) \
+            .union(box(xi1, xo1, ya, yb, 0, Z_IN + 0.01).intersect(outline)) \
+            .union(box(CXR - 0.01, xo1, wa, wb, 0, Z_IN + 0.01).intersect(outline))
+    # J6's plug through the front wall (down to the floor: no thin strip under it)
+    gb = groveplug.val().BoundingBox()
+    cover = cover.cut(box(gb.xmin - 0.5, gb.xmax + 0.5, yo0 - 1, yi0 + 0.01, -1, Z_IN))
+    # up to Z_LUG the walls stop 0.2 short of the floor's halves of the lugs (their ends at the corners cut square: no
+    # slivers round them); above it the cover's halves are one with the walls and the roof
+    for gx_, gy_ in LUGS:
+        ya, yb = (yo0 - 5, gy_ + LUG_R + 0.2) if gy_ < 0 else (gy_ - LUG_R - 0.2, yo1 + 5)
+        xa, xb = (xo0 - 5, gx_ + LUG_R + 0.2) if gx_ < 0 else (gx_ - LUG_R - 0.2, xo1 + 5)
+        cover = cover.cut(box(xa, xb, ya, yb, -1, Z_LUG))
+        cover = cover.union(cyl_z(gx_, gy_, LUG_R, Z_LUG, Z_TOP))
     # M2 x 10 pan head self-tapping (JLCMC's ST2 comes in 4 / 10 / 14, no 12; 14 would come out under the floor):
     # over H1 / H2 the heads sink CB into the cover (under the NFC anyway), so the tips reach 0.6 into the floor
     # (2.6 into the boss and the floor); the column flares to COL_R2 over the parts near it (all under 1.5) so the
@@ -1132,16 +1151,18 @@ def concept_e():
     SCREW_E, CB, COL_R2 = 10.0, 2.0, 3.1
     for x, y in holes:
         cover = cover.union(cyl_z(x, y, COL_R, ZBT, Z_IN + 0.01)).union(cyl_z(x, y, COL_R2, ZBT + 1.5, Z_IN + 0.01))
-    screws = list(holes) + [LUG]
+    screws = list(holes) + LUGS
     for x, y in screws:
         cover = cover.cut(cyl_z(x, y, CLEAR_E / 2, ZBT - 1, Z_TOP + 1))
     for x, y in holes:
         cover = cover.cut(cyl_z(x, y, 2.1, Z_TOP - CB, Z_TOP + 1))
     assert -T_FLOOR < Z_TOP - CB - SCREW_E < 0, 'the screw\'s tip in the floor'
     assert Z_TOP - SCREW_E > -T_FLOOR, 'the lug\'s screw out under the floor'
-    # the USB-C plugs' hole in the back wall: J1's and J5's as one (a 0.5 web between two would be too thin)
+    assert Z_LUG - (Z_TOP - SCREW_E) >= 3.0, 'the lugs\' screws hold less than 3.0 in the floor\'s halves'
+    # the USB-C plugs' hole in the back wall: J1's and J5's as one (a 0.5 web between two would be too thin), down to the
+    # floor (v0.97, user: the 1.65 strip left under it, held at one end only, goes)
     cover = cover.cut(box(ux - USBC_PLUG[0] / 2 - 0.3, u5 + USBC_PLUG[0] / 2 + 0.3, yi1 - 1, yo1 + 1,
-                          zc - USBC_PLUG[1] / 2 - 0.3, zc + USBC_PLUG[1] / 2 + 0.3))
+                          -1, zc + USBC_PLUG[1] / 2 + 0.3))
     # the cover's ribs (JLC3DP: against warping) under its roof, clear of J6 and the posts
     lr = rib_grid(xi0 + 0.5, CXR - 0.5, yi0 + 0.5, yi1 - 0.5, Z_IN - RIB_LID, Z_IN + 0.01,
                   [bb_xy(grove, 0.5)] + [(x - COL_R2 - 0.5, x + COL_R2 + 0.5, y - COL_R2 - 0.5, y + COL_R2 + 0.5) for x, y in holes] + [bb_xy(usb_r, 0.5)])
@@ -1159,10 +1180,10 @@ def concept_e():
     # and two at its back end), clear of the heads
     NFC_UP = 1.6
     Z_NFC = Z_TOP + NFC_UP
-    pads = nfc_holes + [(nx0 + NFC_W / 2 + s * NFC_HOLE_X, ny1 - 4.5) for s in (-1, 1)]
+    pads = nfc_holes + [(nx0 + NFC_W / 2 + s * NFC_HOLE_X, ny1 - 5.5) for s in (-1, 1)]
     for x, y in pads:
         cover = cover.union(cyl_z(x, y, 3.2, Z_TOP - 0.01, Z_NFC))
-        assert all(math.hypot(x - sx, y - sy) >= 3.2 + 1.9 + 0.3 for sx, sy in holes), ('an NFC pad on a screw head', x, y)
+        assert all(math.hypot(x - sx, y - sy) >= 3.2 + 1.9 + 0.3 for sx, sy in screws), ('an NFC pad on a screw head', x, y)
     for x, y in nfc_holes:
         cover = cover.union(cyl_z(x, y, NFC_POST_D / 2, Z_NFC - 0.01, Z_NFC + NFC_H - 0.3)) \
             .cut(cyl_z(x, y, PILOT_B / 2, Z_NFC + NFC_H - SCREW_NFC_B, Z_NFC + NFC_H + 1))
@@ -1188,7 +1209,7 @@ def concept_e():
             max(Z_NFC + NFC_H, DB9_TOP) + T_FLOOR)
     print('e: the cover x %.1f..%.1f, its top %.1f over the floor; the NFC %.2f behind the antenna, %.2f off the DB9; '
           'the DB9\'s tails %.2f over the desk' % (xo0, CXR, Z_TOP, ny0 - (cy0 + C6_ANT), d9_x0 - nx1, d9desk))
-    view = [('shell', f'カバー(左半分だけ。C6・RS-232 の IC・USB-C を覆う。上から M2 × 10 なべタッピング 3 本: 基板の H1 / H2 の上の柱を通って基板ごと床のボスへ 2 本(頭は NFC の下)、左手前の角の外の耳の床の柱へ 1 本。上に Unit NFC を高さ 1.6 の台 4 つに載せ、柱 2 本と M2 × {SCREW_NFC_B:g} で)', '#2b2f33', 0.45, 'shell', cover),
+    view = [('shell', f'カバー(DB9 だけを避けたコの字、v0.97)。上から M2 × 10 なべタッピング 6 本: 基板の H1 / H2 の上の柱を通って基板ごと床のボスへ 2 本(頭は NFC の下)、四隅の外の耳(床とカバーで半分ずつ)へ 4 本。上に Unit NFC を高さ 1.6 の台 4 つに載せ、柱 2 本と M2 × {SCREW_NFC_B:g} で)', '#2b2f33', 0.45, 'shell', cover),
             ('c6', f'ESP32-C6-WROOM-1-N8(アンテナは手前、赤)。カバーで覆う', '#3a3f45', 1, 'mods', c6),
             ('ant', 'C6 のアンテナの位置(NFC はその後ろから)', '#d23c3c', 1, 'mods', ant),
             ('pcb', 'station 基板 print_d(D と同じ、v0.91)', '#1f7a4d', 1, 'mods', pcb_v),
@@ -1199,12 +1220,12 @@ def concept_e():
             ('usb', 'USB-C のプラグ(左が PC、右がカメラ)', '#24292d', 1, 'mods', usb.union(usb5)),
             ('grove', 'J6 Grove(手前、カバーの右の縁の下)とプラグ', '#c47f0e', 1, 'mods', grove.union(groveplug)),
             ('nfc', 'Unit NFC(カバーの上、C6 のアンテナの後ろから奥の面まで)', '#e8e4da', 1, 'mods', nfc),
-            ('lid', '床(基板のボス・基板を受けるリブ、MJF PA12)。DB9 の側に壁なし', '#8fa09c', 0.9, 'lid', tray)]
+            ('lid', '床(基板のボス・基板を受けるリブ、MJF PA12)。DB9 の前後だけ壁なし', '#8fa09c', 0.9, 'lid', tray)]
     return view, bad, size, tray, cover, screws, Z_TOP
 
 
 VEIN_NOTE['d'] = '(v0.95 からの基板 print_d には合わない: 基板の切り欠きを無くし USB ハブを載せた。今の箱は案 E)指静脈なし(B から外した)。フードも無く、壁で囲った箱とふた。C6 はふたで覆い、外に出るのは USB-C・DB9・NFC の Grove だけ。VoiceS3R の PORT.A(Grove)と音声は無い。'
-VEIN_NOTE['e'] = '指静脈なし。D と同じ基板で、カバーは左半分(C6・RS-232 の IC・USB-C)だけ。DB9・J6 の側は B の右の列と同じく壁もふたも無い。'
+VEIN_NOTE['e'] = '指静脈なし。D と同じ基板で、カバーは DB9 だけを避けたコの字(v0.97。v0.96 までは左半分だけ)。'
 RIB_SHOWN = {'a': RIB_FLOOR, 'b': ZB, 'c': ZB, 'd': RIB_FLOOR, 'e': ZB}   # the floor ribs' height in the table (B: up to the board)
 out = os.path.join(ROOT, 'station')
 failed = []
@@ -1234,8 +1255,8 @@ for key, fn, title in (('a', concept_a, 'A 一列(薄型)'), ('b', concept_b, 'B
     if key == 'e':        # E: the floor plate and the cover over the left half
         dims[0] = ('外形', '%.1f × %.1f × %.1f(幅 × 奥行 × 高さ、NFC / DB9 の上面まで。手前の耳を含む)' % size)
         dims[1] = ('体積', '%.1f cm³(床 + カバー)' % vol)
-        dims[4] = ('基板', 'station 基板 print_d(D と同じ v0.91)。カバーの柱 2 本が基板の H1 / H2 を上から押さえ、カバーの上からのねじが基板を通って床のボスに締まる(基板だけのねじは無い)。床のリブ(基板の裏まで)が受ける。DB9・J6 の側は壁なし')
-        dims[6] = ('カバー', 'M2 × 10 なべタッピング × 3、どれもカバーの上から(貫通穴 ⌀2.7、H1 / H2 は頭をカバーに 2.0 沈めて基板ごと床のボスへ、左手前の角の耳は床の柱へ。先は床の中)。位置: '
+        dims[4] = ('基板', 'station 基板 print_d(D と同じ v0.91)。カバーの柱 2 本が基板の H1 / H2 を上から押さえ、カバーの上からのねじが基板を通って床のボスに締まる(基板だけのねじは無い)。床のリブ(基板の裏まで)が受ける')
+        dims[6] = ('カバー', 'M2 × 10 なべタッピング × 6、どれもカバーの上から(貫通穴 ⌀2.7、H1 / H2 は頭をカバーに 2.0 沈めて基板ごと床のボスへ、四隅の耳は床とカバーで半分ずつの柱へ。先は床の中)。位置: '
                              + ', '.join(f'({x:.1f}, {y:.1f})' for x, y in screws))
     if key == 'd':        # D: one kind of screw (v0.90)
         dims[4] = ('基板', 'station 基板 print_d(pcb/station_board/build_board_d.py、配置・配線済み)。床のボス 2 か所(高さ 2)に M2 × 5 なべタッピングねじで留める(下穴は床まで抜けて 3.4 かかる)。'
@@ -1275,8 +1296,8 @@ for key, fn, title in (('a', concept_a, 'A 一列(薄型)'), ('b', concept_b, 'B
         ('組み立て: 部品の付いた基板を本体に上から落とし込む(DB9 の口の筒は右の壁の上から開いた溝に入る。ふたの受けは部品の真上を避けて基板の切り欠きに入る)→ 床のボス 2 か所に M2 × 5 なべタッピングねじ → '
          'ふたをかぶせる(ふたの裏の舌が DB9 の溝の上を埋める)→ M2 × 5 なべタッピングねじ 4 本(壁の受け 3、右手前の角の柱 1)→ Unit NFC を台に載せて上から M2 × 8 なべ小ねじとワッシャー 2 本。'
          'ねじの部品表(1 台): M2 × 5 なべタッピング × 6(v0.90 で 1 種類にそろえた。ふたも基板も)、M2 × 8 なべ小ねじ × 2 + ワッシャー(外径 6)× 2。') if key == 'd' else \
-        ('組み立て: 部品の付いた基板を床に載せる(H1 / H2 をボスに合わせる)→ カバーを左半分にかぶせ、上から M2 × 10 なべタッピング 3 本(2 本は基板ごと床のボスへ)→ Unit NFC をカバーに載せて(Grove の端を手前に)上から M2 × 8 なべ小ねじとワッシャー 2 本、ケーブルを手前へ回して J6 に挿す。'
-         'ねじの部品表(1 台): M2 × 10 なべタッピング × 3、M2 × 8 なべ小ねじ × 2 + ワッシャー × 2。') if key == 'e' else ''
+        ('組み立て: 部品の付いた基板を床に載せる(H1 / H2 をボスに合わせる)→ カバーをかぶせ、上から M2 × 10 なべタッピング 6 本(2 本は基板ごと床のボスへ、4 本は四隅の耳へ)→ Unit NFC をカバーに載せて(Grove の端を手前に)上から M2 × 8 なべ小ねじとワッシャー 2 本、ケーブルを手前へ回して J6 に挿す。'
+         'ねじの部品表(1 台): M2 × 10 なべタッピング × 6、M2 × 8 なべ小ねじ × 2 + ワッシャー × 2。') if key == 'e' else ''
     write_page(f'station-print-{key}', f'案 {title}', view,
                f'Vein Station を 3D 印刷の箱にする試作案 {title}。基板も作り直す前提で、部品の置き場所だけを決めた形。'
                + bom + 'ドラッグで回転、ホイール/ピンチで拡大。', dims,
