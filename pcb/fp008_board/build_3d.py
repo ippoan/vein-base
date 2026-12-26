@@ -1,5 +1,5 @@
 """3D preview of the FP008 USB board (f16: an ESP32-C6-WROOM-1 in the middle for the RP2354A, drawn as a box; f13: the board grown above the module, a 1/4" mount hole with its nut, J1 / J2 at the top edge for straight plugs; f12: the heat sink drawn; f11: round holes for the supplied nominal 2 self-tapping screws; f10: slots; f9: the parts face the module, a notch in the bottom edge for the L adapters; J3 vertical) (site/fp008-board/) from the STEP with parts that the CI writes
-(fab/fp008/fp008_board_v<VER>_full.step, KiCad library models fetched by tools/kicad_3d_models.py) and the CI's
+(fab/fp008/fp008_board_v<VER>_full.step, KiCad library models put in by tools/kicad_3d_models.py) and the CI's
 pos.csv. The two USB-C (HRO TYPE-C-31-M-12) have no model in the KiCad library and are drawn as plain boxes.
     python3 pcb/fp008_board/build_3d.py      # from the repo root, with CadQuery (after the board's CI step)
 """

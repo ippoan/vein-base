@@ -175,7 +175,7 @@ jobs:
           kicad-cli pcb export pos --format csv --units mm --side both -o $D/pos.csv $B
           kicad-cli pcb export pdf -l F.Cu,B.Cu,F.SilkS,Edge.Cuts -o $D/fp008_board_v${VER}_fitcheck_1to1.pdf $B
           kicad-cli pcb export step --subst-models -o $D/fp008_board_v${VER}_pcb.step $B
-          # the same with the parts: KiCad library models fetched for this board (the CI has no model package)
+          # the same with the parts: KiCad library models from pcb/kicad_3d/ (the CI has no model package)
           python3 tools/kicad_3d_models.py $B $RUNNER_TEMP/fp008-3d
           kicad-cli pcb export step -f -o $D/fp008_board_v${VER}_full.step $RUNNER_TEMP/fp008-3d/fp008_board_3d.kicad_pcb
           (cd $D/gerber && zip -q ../fp008_board_v${VER}_gerbers.zip *)
