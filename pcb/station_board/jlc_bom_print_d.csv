@@ -15,3 +15,4 @@ Comment,Designator,Footprint,LCSC Part #,Note
 "CH334F USB 2.0 hub (QFN-24 4x4)",U4,QFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm,C5187527,"Extended part (v0.95); self-powered from 5V; upstream J1, port 1 the C6, port 2 J5 (camera); pin 1 by the silk dot"
 "12MHz crystal 20pF SMD3225 (YXC X322512MSB4SI)",Y1,Crystal_SMD_3225-4Pin_3.2x2.5mm,C9002,Basic part; the hub's; no load caps (inside the CH334); pin 1 by the silk dot
 "56k 1% 0603","R10,R11",R_0603_1608Metric,C23206,Basic part; J5 CC1 / CC2 Rp to 5V (default USB power)
+"Tact switch 3.9 x 3.0 x 2.0 SMD, top push (XUNPU TS-1088-AR02016)",SW1,SW_Push_XUNPU_TS-1088,C720477,"Basic part (v0.98); BOOT: held while the USB goes in = the download mode; no polarity"
