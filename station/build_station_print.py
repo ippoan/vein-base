@@ -1177,10 +1177,7 @@ def concept_e():
     cover = cover.cut(cyl_z(bbx, bby, 1.5, Z_IN - 1, Z_TOP + 1))
     # the Unit NFC on the cover: its right side 0.1 short of the DB9's body, its back end at the back face, its front
     # (the Grove end) 1.0 behind the C6's antenna; screwed to two posts through its holes (M2 x 8 pan head, washers)
-    # v0.99 (user: the NFC touched the DB9, 0.1 off it up to v0.98): 1.8 off the DB9, out over the -x wall within the
-    # lugs (the outside stays the same), its posts still inside the wall's outside
-    nx1 = d9_x0 - 1.8
-    assert nx1 - NFC_W >= LUGS[0][0] - LUG_R - 0.01, 'the NFC out past the lugs'
+    nx1 = d9_x0 - 0.1
     nx0 = nx1 - NFC_W
     ny1 = yo1
     ny0 = ny1 - NFC_L
@@ -1190,9 +1187,9 @@ def concept_e():
     # and two at its back end), clear of the heads
     NFC_UP = 1.6
     Z_NFC = Z_TOP + NFC_UP
-    pads = nfc_holes + [(nx0 + NFC_W / 2 + s * NFC_HOLE_X, ny1 - 6.0) for s in (-1, 1)]
+    pads = nfc_holes + [(nx0 + NFC_W / 2 + s * NFC_HOLE_X, ny1 - 5.5) for s in (-1, 1)]
     for x, y in pads:
-        cover = cover.union(cyl_z(x, y, 3.2, Z_TOP - 0.01, Z_NFC).intersect(box(xo0, xo1, yo0, yo1, 0, Z_NFC + 1)))   # (v0.99: not out past the wall)
+        cover = cover.union(cyl_z(x, y, 3.2, Z_TOP - 0.01, Z_NFC))
         assert all(math.hypot(x - sx, y - sy) >= 3.2 + 1.9 + 0.3 for sx, sy in screws), ('an NFC pad on a screw head', x, y)
     for x, y in nfc_holes:
         cover = cover.union(cyl_z(x, y, NFC_POST_D / 2, Z_NFC - 0.01, Z_NFC + NFC_H - 0.3)) \
