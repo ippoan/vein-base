@@ -19,7 +19,7 @@ HY20_DEPTH, J6_DB9_B = 9.25, 2.6
 DB9_HALF_W = 15.4                          # the DB9's flange's half length taken for the layout (shapes' 15.425)
 DY = GF + HY20_DEPTH + J6_DB9_B + DB9_HALF_W   # the DB9's middle
 USBC_L = 7.35
-BACK_EXTRA = 1.3                           # v0.95: J5's courtyard (the 2nd USB-C, right of J1) clear of the DB9's
+BACK_EXTRA = 1.8                           # v0.95: J5's courtyard (the 2nd USB-C, right of J1) clear of the DB9's (v0.99: 0.5 more, for J5's pair between them)
 YI1 = DY + DB9_HALF_W + USBC_L + 1.0 + BACK_EXTRA   # the back: the USB-Cs behind the DB9's end
 # the board: inside the walls, its +x edge at the DB9's flange (the shell out through the +x wall), corners chamfered
 BX0, BX1 = XI0 + 0.2, XI1 - 0.05
@@ -33,15 +33,21 @@ UX, UY = C6_X0 + C6_W / 2, C6_Y0 + 15.745  # the footprint's origin (the pad row
 # behind the C6: U1 SP3232E (TSSOP-16 along y; MAX3232's pinout), its pump caps C1..C4 behind it, C5 at its VCC
 U1_XY = (-9.1, 32.3)
 # J1 USB-C (HRO TYPE-C-31-M-12, turned 180: opening +y), its front 0.1 inside the back wall
-USB_X = C6_X0 + 8.5
+# v0.99 (user: the two USB-Cs further apart): 18.0 between them (was 13.0), each plug's hole 1.7 off its side wall,
+# the LDO and its caps between them
+USB_X = -9.0
 USB_FRONT = YI1 - 0.1
 USB_Y = USB_FRONT - 3.65                   # the footprint's origin (its body 3.65 before it)
 # v0.95 (user: a camera on a USB hub, the two USB-Cs side by side): J5, the hub's downstream port, right of J1; the
 # LDO and its caps in the back-right corner; the hub (U4 CH334F, its crystal and caps) behind the C6 on the right of
 # the RS-232 IC. R8 / R9 (v0.89's 0 ohm for SW1) are gone: TXO / RXI are wired to the DB9 straight (passthrough)
-J5_X = USB_X + 13.0                        # (two straight plugs' overmolds, 12.2 wide, side by side)
-U3_XY = (14.0, YI1 - 2.5)
-U4_XY = (-2.6, 29.3)
+J5_X = USB_X + 18.0                        # (straight plugs' overmolds are 12.2 wide: 5.8 between them)
+U3_XY = (0.0, YI1 - 2.5)
+# v0.99 (2026-12-29: a USB-C cable with swivel plugs that works with the 12 Mbps devices failed with this board): U4
+# turned 90, so that its upstream port faces J1, its crystal pins the crystal (below it, was 20 mm of track away
+# through vias) and its downstream ports the C6 and J5: the 480 Mbps pairs on F.Cu alone, without vias
+U4_XY, U4_ROT = (-1.1, 32.9), 90
+Y1_XY = (-1.1, 28.25)
 # v0.98 (user, 2026-12-26: a blank C6 could not be flashed from the browser): the BOOT button, behind the C6 by the -x
 # edge, pressed from the top (2.0 high)
 BOOT_XY = (-14.9, 31.2)

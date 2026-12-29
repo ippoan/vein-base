@@ -916,14 +916,14 @@ def concept_d():
     # the 0603s, as placed on the board: the column between the C6 and the DB9 (3V3 / EN / GPIO8 / the I2C pull-ups),
     # the MAX3232's pump caps behind it and C5, the USB-C's CC resistors and ESD, the LDO's caps
     caps = union(on(2.9, 3.7, 14.8, 34.4, 0, 0.9), on(-11.6, -5.1, 38.5, 40.1, 0, 0.9), on(-3.6, -2.8, 37.8, 39.4, 0, 0.9),
-                 on(-11.4, -3.8, 41.3, 44.3, 0, 1.2), on(-1.7, 3.2, 44.0, 44.8, 0, 0.9),           # (v0.95: R10 / R11)
-                 on(0.45, 1.25, 27.0, 34.5, 0, 0.9),                                                # C13..C15 (the hub's)
+                 on(-11.4, -3.8, 41.3, 45.2, 0, 1.2), on(-1.8, 2.8, 44.0, 44.8, 0, 0.9),           # (v0.95: R10 / R11)
+                 on(-5.0, -4.0, 28.3, 34.4, 0, 0.9), on(-5.6, -3.0, 35.8, 36.8, 0, 0.9),            # C14 / C15, C13 (the hub's)
                  on(PD.U3_XY[0] - 0.8, PD.U3_XY[0] + 0.8, PD.U3_XY[1] - 6.0, PD.U3_XY[1] - 3.1, 0, 0.9))   # C7 / C8
     # the back strip: the USB-C (opening +y on the back wall) on -x, the LDO beside it, R8 / R9 (0 ohm for SW1) behind the DB9
     ux = PD.USB_X                              # (its plug's hole 2.9 off the -x wall: nearer left a 0.4 sliver at the corner)
     usb_r = on(ux - USBC_W / 2, ux + USBC_W / 2, PD.USB_FRONT - USBC_L, PD.USB_FRONT, 0, USBC_H)
     ldo = on(PD.U3_XY[0] - 1.5, PD.U3_XY[0] + 1.5, PD.U3_XY[1] - 1.5, PD.U3_XY[1] + 1.5, 0, 1.2)
-    sw1 = on(PD.U4_XY[0] - 2.0, PD.U4_XY[0] + 2.0, PD.U4_XY[1] - 2.0, PD.U4_XY[1] + 6.0, 0, 1.0)   # the USB hub (U4) and its crystal (v0.95)
+    sw1 = on(PD.U4_XY[0] - 2.0, PD.U4_XY[0] + 2.0, PD.Y1_XY[1] - 1.3, PD.U4_XY[1] + 2.0, 0, 1.0)   # the USB hub (U4) and its crystal (v0.95)
     zc = ZBT + USBC_H / 2
     usb = box(ux - USBC_PLUG[0] / 2, ux + USBC_PLUG[0] / 2, yi1 + 0.5, yi1 + 20.0, zc - USBC_PLUG[1] / 2, zc + USBC_PLUG[1] / 2)
     grove, groveplug = grove_at(gx, gf, 'y-', ZBT, out=gf - (yi0 - 10.0), back=HY20_DEPTH, w=HY20_W, h=HY20_H)
@@ -1074,13 +1074,13 @@ def concept_e():
     ux1, uy1 = PD.U1_XY
     u1 = on(ux1 - 3.2, ux1 + 3.2, uy1 - 2.5, uy1 + 2.5, 0, 1.2)
     caps = union(on(2.9, 3.7, 14.8, 34.4, 0, 0.9), on(-11.6, -5.1, 38.5, 40.1, 0, 0.9), on(-3.6, -2.8, 37.8, 39.4, 0, 0.9),
-                 on(-11.4, -3.8, 41.3, 44.3, 0, 1.2), on(-1.7, 3.2, 44.0, 44.8, 0, 0.9),           # (v0.95: R10 / R11)
-                 on(0.45, 1.25, 27.0, 34.5, 0, 0.9),                                                # C13..C15 (the hub's)
+                 on(-11.4, -3.8, 41.3, 45.2, 0, 1.2), on(-1.8, 2.8, 44.0, 44.8, 0, 0.9),           # (v0.95: R10 / R11)
+                 on(-5.0, -4.0, 28.3, 34.4, 0, 0.9), on(-5.6, -3.0, 35.8, 36.8, 0, 0.9),            # C14 / C15, C13 (the hub's)
                  on(PD.U3_XY[0] - 0.8, PD.U3_XY[0] + 0.8, PD.U3_XY[1] - 6.0, PD.U3_XY[1] - 3.1, 0, 0.9))   # C7 / C8
     ux = PD.USB_X
     usb_r = on(ux - USBC_W / 2, ux + USBC_W / 2, PD.USB_FRONT - USBC_L, PD.USB_FRONT, 0, USBC_H)
     ldo = on(PD.U3_XY[0] - 1.5, PD.U3_XY[0] + 1.5, PD.U3_XY[1] - 1.5, PD.U3_XY[1] + 1.5, 0, 1.2)
-    r89 = on(PD.U4_XY[0] - 2.0, PD.U4_XY[0] + 2.0, PD.U4_XY[1] - 2.0, PD.U4_XY[1] + 6.0, 0, 1.0)   # the USB hub (U4) and its crystal (v0.95)
+    r89 = on(PD.U4_XY[0] - 2.0, PD.U4_XY[0] + 2.0, PD.Y1_XY[1] - 1.3, PD.U4_XY[1] + 2.0, 0, 1.0)   # the USB hub (U4) and its crystal (v0.95)
     bbx, bby = PD.BOOT_XY                       # the BOOT button (v0.98)
     bootsw = on(bbx - 1.5, bbx + 1.5, bby - 2.8, bby + 2.8, 0, PD.BOOT_H)
     zc = ZBT + USBC_H / 2
