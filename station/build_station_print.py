@@ -1161,10 +1161,13 @@ def concept_e():
     assert -T_FLOOR < Z_TOP - CB - SCREW_E < 0, 'the screw\'s tip in the floor'
     assert Z_TOP - SCREW_E > -T_FLOOR, 'the lug\'s screw out under the floor'
     assert Z_LUG - (Z_TOP - SCREW_E) >= 3.0, 'the lugs\' screws hold less than 3.0 in the floor\'s halves'
-    # the USB-C plugs' hole in the back wall: J1's and J5's as one (a 0.5 web between two would be too thin), down to the
-    # floor (v0.97, user: the 1.65 strip left under it, held at one end only, goes)
-    cover = cover.cut(box(ux - USBC_PLUG[0] / 2 - 0.3, u5 + USBC_PLUG[0] / 2 + 0.3, yi1 - 1, yo1 + 1,
-                          -1, zc + USBC_PLUG[1] / 2 + 0.3))
+    # the USB-C plugs' holes in the back wall, down to the wall's foot (the band under them was 1.65: gone from v0.97).
+    # v0.99: one each, the wall between them (4.6) down to the floor: up to v0.98 J1 and J5 were 13.0 apart and shared
+    # one opening (the web would have been 0.5)
+    assert u5 - ux - USBC_PLUG[0] - 0.6 >= 3.0, 'the wall between the two USB-C holes'
+    for x in (ux, u5):
+        cover = cover.cut(box(x - USBC_PLUG[0] / 2 - 0.3, x + USBC_PLUG[0] / 2 + 0.3, yi1 - 1, yo1 + 1,
+                              -1, zc + USBC_PLUG[1] / 2 + 0.3))
     # the cover's ribs (JLC3DP: against warping) under its roof, clear of J6 and the posts
     lr = rib_grid(xi0 + 0.5, CXR - 0.5, yi0 + 0.5, yi1 - 0.5, Z_IN - RIB_LID, Z_IN + 0.01,
                   [bb_xy(grove, 0.5)] + [(x - COL_R2 - 0.5, x + COL_R2 + 0.5, y - COL_R2 - 0.5, y + COL_R2 + 0.5) for x, y in holes] + [bb_xy(usb_r, 0.5), (bbx - 2.5, bbx + 2.5, bby - 2.5, bby + 2.5)])
