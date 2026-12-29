@@ -33,15 +33,15 @@ UX, UY = C6_X0 + C6_W / 2, C6_Y0 + 15.745  # the footprint's origin (the pad row
 # behind the C6: U1 SP3232E (TSSOP-16 along y; MAX3232's pinout), its pump caps C1..C4 behind it, C5 at its VCC
 U1_XY = (-9.1, 32.3)
 # J1 USB-C (HRO TYPE-C-31-M-12, turned 180: opening +y), its front 0.1 inside the back wall
-# v0.99 (user: the two USB-Cs further apart): 18.0 between them (was 13.0), each plug's hole 1.7 off its side wall,
+# v0.99 (user: the two USB-Cs further apart): 17.4 between them (was 13.0; at 18.0 the case E's wall by the holes was 0.9),
 # the LDO and its caps between them
-USB_X = -9.0
+USB_X = -8.7
 USB_FRONT = YI1 - 0.1
 USB_Y = USB_FRONT - 3.65                   # the footprint's origin (its body 3.65 before it)
 # v0.95 (user: a camera on a USB hub, the two USB-Cs side by side): J5, the hub's downstream port, right of J1; the
 # LDO and its caps in the back-right corner; the hub (U4 CH334F, its crystal and caps) behind the C6 on the right of
 # the RS-232 IC. R8 / R9 (v0.89's 0 ohm for SW1) are gone: TXO / RXI are wired to the DB9 straight (passthrough)
-J5_X = USB_X + 18.0                        # (straight plugs' overmolds are 12.2 wide: 5.8 between them)
+J5_X = USB_X + 17.4                        # (straight plugs' overmolds are 12.2 wide: 5.2 between them)
 U3_XY = (0.0, YI1 - 2.5)
 # v0.99 (2026-12-29: a USB-C cable with swivel plugs that works with the 12 Mbps devices failed with this board): U4
 # turned 90, so that its upstream port faces J1, its crystal pins the crystal (below it, was 20 mm of track away
