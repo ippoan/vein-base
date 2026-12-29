@@ -231,7 +231,7 @@ C('C5', '100nF', '3V3', 'GND', -3.2, 38.6, 90)
 
 # ======== U4 CH334F USB 2.0 hub (v0.95, user: a camera on the USB too): up from J1, port 1 the C6, port 2 J5 ========
 # (as fp008_board's: self-powered from 5V, its LDO's 3.3 V on VDD33 = HUB33, a 12 MHz crystal with no load caps)
-U4 = load('Package_DFN_QFN.pretty', 'QFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm', 'U4', 'CH334F', *L.U4_XY, 0)
+U4 = load('Package_DFN_QFN.pretty', 'QFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm', 'U4', 'CH334F', *L.U4_XY, L.U4_ROT)
 wire(U4, {'25': 'GND', '3': 'XO', '4': 'XI', '7': 'C6N', '8': 'C6P', '9': 'J5N', '10': 'J5P',
           '14': 'UDN', '15': 'UDP', '19': '5V', '20': 'HUB33'})
 if DSN:                                             # its exposed pad (its only GND) to the B.Cu pour
@@ -239,11 +239,11 @@ if DSN:                                             # its exposed pad (its only 
     for dx in (-0.7, 0.7):
         for dy in (-0.7, 0.7):
             via('GND', hx_ + dx, hy_ + dy)
-Y1 = load('Crystal.pretty', 'Crystal_SMD_3225-4Pin_3.2x2.5mm', 'Y1', '12MHz', L.U4_XY[0], L.U4_XY[1] + 4.7, 0)
-wire(Y1, {'1': 'XI', '3': 'XO', '2': 'GND', '4': 'GND'})
-C('C13', '1uF', '5V', 'GND', L.U4_XY[0] + 3.45, L.U4_XY[1] - 1.5, 90)       # V5
-C('C14', '10uF', 'HUB33', 'GND', L.U4_XY[0] + 3.45, L.U4_XY[1] + 1.5, 90)   # VDD33
-C('C15', '100nF', 'HUB33', 'GND', L.U4_XY[0] + 3.45, L.U4_XY[1] + 4.5, 90)
+Y1 = load('Crystal.pretty', 'Crystal_SMD_3225-4Pin_3.2x2.5mm', 'Y1', '12MHz', *L.Y1_XY, 0)
+wire(Y1, {'1': 'XO', '3': 'XI', '2': 'GND', '4': 'GND'})
+C('C13', '1uF', '5V', 'GND', -4.3, 36.3, 180)       # V5
+C('C14', '10uF', 'HUB33', 'GND', -4.5, 29.75, 270)   # VDD33
+C('C15', '100nF', 'HUB33', 'GND', -4.5, 32.9, 270)
 
 # ======== J4 DB9 male RA on the +x edge (passthrough: U1's T1OUT to its 3, R1IN from its 2) ========
 J4 = load('Connector_Dsub.pretty', 'DSUB-9_Male_Horizontal_P2.77x2.84mm_EdgePinOffset7.70mm_Housed_MountingHolesOffset9.12mm',
@@ -266,11 +266,11 @@ USB_GND = {'A1': 'GND', 'A12': 'GND', 'B1': 'GND', 'B12': 'GND', 'S1': 'GND'}
 J1 = load('Connector_USB.pretty', 'USB_C_Receptacle_HRO_TYPE-C-31-M-12', 'J1', 'USB-C', L.USB_X, L.USB_Y, 180)
 wire(J1, {**USB_GND, 'A5': 'CC1', 'B5': 'CC2', 'A4': '5V', 'A9': '5V', 'B4': '5V', 'B9': '5V',
           'A6': 'UDP', 'B6': 'UDP', 'A7': 'UDN', 'B7': 'UDN'})
-R('R3', '5.1k', 'CC1', 'GND', -11.0, 42.8, 90)
+R('R3', '5.1k', 'CC1', 'GND', -11.8, 44.7, 90)
 R('R4', '5.1k', 'CC2', 'GND', -4.6, 42.8, 90)
-U2 = load('Package_TO_SOT_SMD.pretty', 'SOT-23-6', 'U2', 'USBLC6-2SC6', L.USB_X, 42.8, 0)
+U2 = load('Package_TO_SOT_SMD.pretty', 'SOT-23-6', 'U2', 'USBLC6-2SC6', L.USB_X, 43.6, 90)
 wire(U2, {'1': 'UDP', '6': 'UDP', '3': 'UDN', '4': 'UDN', '2': 'GND', '5': '5V'})
-U3 = load('Package_TO_SOT_SMD.pretty', 'SOT-23-5', 'U3', 'ME6211C33M5G-N', *L.U3_XY, 0)   # (v0.95: the back-right corner)
+U3 = load('Package_TO_SOT_SMD.pretty', 'SOT-23-5', 'U3', 'ME6211C33M5G-N', *L.U3_XY, 0)   # (v0.99: between the two USB-Cs)
 wire(U3, {'1': '5V', '2': 'GND', '3': '5V', '5': '3V3'})
 C('C7', '10uF', '5V', 'GND', L.U3_XY[0], L.U3_XY[1] - 3.6, 0)   # 5 V in (and the USB's bulk)
 C('C8', '1uF', '3V3', 'GND', L.U3_XY[0], L.U3_XY[1] - 5.5, 0)   # 3.3 V out
@@ -278,8 +278,8 @@ C('C8', '1uF', '3V3', 'GND', L.U3_XY[0], L.U3_XY[1] - 5.5, 0)   # 3.3 V out
 J5 = load('Connector_USB.pretty', 'USB_C_Receptacle_HRO_TYPE-C-31-M-12', 'J5', 'USB-C (camera)', L.J5_X, L.USB_Y, 180)
 wire(J5, {**USB_GND, 'A5': 'CC5A', 'B5': 'CC5B', 'A4': '5V', 'A9': '5V', 'B4': '5V', 'B9': '5V',
           'A6': 'J5P', 'B6': 'J5P', 'A7': 'J5N', 'B7': 'J5N'})
-R('R10', '56k', '5V', 'CC5A', -0.9, 44.4, 0)      # CC1 / CC2 Rp to 5V (a source: default USB power)
-R('R11', '56k', '5V', 'CC5B', 2.4, 44.4, 0)   # (in front of J5, between H2 and the DB9)
+R('R10', '56k', '5V', 'CC5A', -1.0, 44.4, 0)      # CC1 / CC2 Rp to 5V (a source: default USB power)
+R('R11', '56k', '5V', 'CC5B', 2.0, 44.4, 0)   # (in front of J5, between H2 and the DB9)
 # each USB-C's two 5V pad pairs (A4 / B9, A9 / B4) tied by a via beside each and B.Cu between them (as fp008_board),
 # locked: fixed wiring in the DSN, drawn here in both runs
 for j_ in (J1, J5):
@@ -291,6 +291,41 @@ for j_ in (J1, J5):
         t.SetLayer(lay); t.SetNet(nets['5V']); t.SetLocked(True); b.Add(t)
     for xv in (xa, xb):
         via('5V', xv, yv, locked=True)
+
+# ======== v0.99: the 480 Mbps pairs (J1 - U2 - U4, U4 - J5) and U4's crystal, by hand and locked ========
+# F.Cu alone, no vias, 0.25 wide 0.15 apart (the pads' spreads apart), over the B.Cu pour. freerouting had split the
+# upstream pair over both layers (27.1 / 30.6 long, 3 / 2 vias) and led XO 20 round the chip through B.Cu
+UX_, JX_ = L.USB_X, L.J5_X                    # J1's / J5's middles
+PY = [xy(p_.GetPosition())[1] for p_ in J1.Pads() if p_.GetNumber() == 'A6'][0]      # the USB-Cs' pad row
+PAIRS = {
+    'UDP': [[(UX_ + 0.25, PY), (UX_ + 0.25, PY + 1.005), (UX_ - 0.75, PY + 1.005), (UX_ - 0.75, PY)],
+            [(UX_ - 0.75, PY), (UX_ - 0.75, 45.5), (UX_ - 0.95, 45.3), (UX_ - 0.95, 41.95), (UX_ + 0.1, 40.9),
+             (-2.77, 40.9), (-1.7, 39.83), (-1.7, 36.45), (-0.85, 35.6), (-0.85, 34.863)]],
+    'UDN': [[(UX_ - 0.25, PY), (UX_ - 0.25, PY - 1.005), (UX_ + 0.75, PY - 1.005)],
+            [(UX_ + 0.75, PY), (UX_ + 0.75, PY - 1.005), (UX_ + 0.75, 45.5), (UX_ + 0.95, 45.3), (UX_ + 0.95, 41.4),
+             (UX_ + 1.05, 41.3), (-2.6, 41.3), (-1.295, 39.995), (-1.295, 36.62), (-0.35, 35.675), (-0.35, 34.863)]],
+    # (J5's between the DB9's end and J5's 5V tie via)
+    'J5P': [[(0.862, 33.15), (1.4, 33.15), (1.65, 33.4), (1.65, 36.6), (3.55, 38.5), (3.55, 45.35), (4.25, 46.05),
+             (JX_ - 1.15, 46.05), (JX_ - 0.75, 46.45), (JX_ - 0.75, PY)],
+            [(JX_ - 0.75, PY), (JX_ - 0.75, PY + 1.005), (JX_ + 0.25, PY + 1.005), (JX_ + 0.25, PY)]],
+    'J5N': [[(0.862, 32.65), (1.8, 32.65), (2.05, 32.9), (2.05, 36.43), (3.95, 38.33), (3.95, 45.18), (4.42, 45.65),
+             (JX_ - 0.98, 45.65), (JX_ - 0.25, 46.38), (JX_ - 0.25, PY)],
+            [(JX_ - 0.25, PY - 1.005), (JX_ + 0.75, PY - 1.005), (JX_ + 0.75, PY)]],
+    'XO': [[(-1.35, 30.938), (-1.35, 30.2), (-1.1, 29.95), (-1.1, 28.2), (-1.9, 27.4), (-2.2, 27.4)]],
+    # (V5's and VDD33's necks to their caps: freerouting's 0.5 wide 5V came 0.125 from the next pin)
+    '5V': [[(-3.062, 34.15), (-3.525, 34.613), (-3.525, 36.3)]], 'HUB33': [[(-3.062, 33.65), (-4.5, 33.65)]],
+    'XI': [[(-0.85, 30.938), (-0.85, 30.5), (-0.5, 30.15), (-0.5, 29.6), (0.0, 29.1)]],
+}
+for n_, paths in PAIRS.items():
+    for pts in paths:
+        for q0, q1 in zip(pts, pts[1:]):
+            t = pcbnew.PCB_TRACK(b); t.SetStart(P(*q0)); t.SetEnd(P(*q1)); t.SetWidth(mm(0.25))
+            t.SetLayer(pcbnew.F_Cu); t.SetNet(nets[n_]); t.SetLocked(True); b.Add(t)
+# each pair's two main paths within 1.27 mm (50 mil: TI SPRAAR7's skew within a USB 2.0 pair)
+LEN = {n_: max(sum(math.dist(q0, q1) for q0, q1 in zip(p_, p_[1:])) for p_ in paths) for n_, paths in PAIRS.items()}
+print('pairs', {n_: round(v_, 2) for n_, v_ in LEN.items()})
+for p_, n_ in (('UDP', 'UDN'), ('J5P', 'J5N')):
+    assert abs(LEN[p_] - LEN[n_]) <= 1.27, (p_, n_, LEN[p_], LEN[n_])
 
 # ======== H1 / H2: M2 self-tapping screws into the floor's bosses ========
 HOLE_D = 2.5          # v0.94 (user): the case E's M2 x 10 (JLCMC ST2) self-tapping screws pass through (2.2 may bite)
@@ -404,10 +439,11 @@ for ref_ in PIN1:
     g.SetWidth(mm(0.1)); g.SetStart(P(cx_, cy_)); g.SetEnd(P(cx_ + PIN1_R - 0.05, cy_)); g.SetLocalCoord(); fp_.Add(g)
 
 
-def rule_area(pts, layers):
+def rule_area(pts, layers, pour=False):
+    """No tracks, vias or pour (pour: the pour and vias may stay, only tracks are kept out)."""
     for lay in layers:
-        k = pcbnew.ZONE(b); k.SetIsRuleArea(True); k.SetDoNotAllowTracks(True); k.SetDoNotAllowVias(True)
-        k.SetDoNotAllowCopperPour(True); k.SetDoNotAllowPads(False); k.SetDoNotAllowFootprints(False)
+        k = pcbnew.ZONE(b); k.SetIsRuleArea(True); k.SetDoNotAllowTracks(True); k.SetDoNotAllowVias(not pour)
+        k.SetDoNotAllowCopperPour(not pour); k.SetDoNotAllowPads(False); k.SetDoNotAllowFootprints(False)
         k.SetLayer(lay); ko = k.Outline(); ko.NewOutline()
         for x_, y_ in pts:
             q_ = P(x_, y_); ko.Append(q_.x, q_.y)
@@ -417,6 +453,10 @@ def rule_area(pts, layers):
 # the C6's antenna: no tracks, vias or pour under it and out to the front edge, F and B
 a0x, a1x, a0y, a1y = ANT_KEEP
 rule_area([(a0x, a0y), (a1x, a0y), (a1x, a1y), (a0x, a1y)], (pcbnew.F_Cu, pcbnew.B_Cu))
+# v0.99: B.Cu under the crystal and the pairs' long runs: the GND pour alone (freerouting took the RS-232's D2 under
+# the crystal)
+for x0_, x1_, y0_, y1_ in ((-3.3, 1.1, 26.6, 31.4), (-2.3, 0.0, 34.0, 41.0), (1.35, 2.35, 32.4, 36.4)):
+    rule_area([(x0_, y0_), (x1_, y0_), (x1_, y1_), (x0_, y1_)], (pcbnew.B_Cu,), pour=True)
 # the notches' inner edges: freerouting keeps its clearance off the outer outline only (a track ran 0.26 off the
 # back-left ledge's notch), so no tracks / vias within 0.55 of them
 for x, y in (L.LID_LEDGES if L.BOARD_NOTCHES else []):
