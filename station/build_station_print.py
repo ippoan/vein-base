@@ -1111,7 +1111,8 @@ def concept_e():
     LUGS, LUG_R = [(x, y) for x in (xo0 + 0.4, xo1 - 0.4) for y in (yo0 + 0.4, yo1 - 0.4)], 2.4
     Z_LUG = (Z_TOP - T_FLOOR) / 2                # where the halves meet
     lugcols = [cyl_z(*g, LUG_R, -0.5, Z_LUG) for g in LUGS]   # (from inside the floor: coplanar bottoms left inner faces)
-    tray = rbox(xo0, xo1, yo0, yo1, -T_FLOOR, 0, 3.0).union(union(*[cyl_z(*g, LUG_R, -T_FLOOR, 0) for g in LUGS])) \
+    FOOT = 1.6                                  # v0.99 (user): feet under the four lugs
+    tray = rbox(xo0, xo1, yo0, yo1, -T_FLOOR, 0, 3.0).union(union(*[cyl_z(*g, LUG_R, -T_FLOOR - FOOT, 0) for g in LUGS])) \
         .union(union(*lugcols))
     ribs = rib_grid(xi0, xi1, yi0, yi1, -0.01, ZB, [bb_xy(d9tails, 1.0)] + [bb_xy(c, 1.0) for c in lugcols] +
                     [(x - d / 2 - 1.0, x + d / 2 + 1.0, y - d / 2 - 1.0, y + d / 2 + 1.0) for x, y, d in d9holes] +
@@ -1121,7 +1122,7 @@ def concept_e():
     if ribs is not None:
         tray = tray.union(ribs)
     for x, y in holes + LUGS:
-        tray = tray.cut(cyl_z(x, y, PILOT / 2, -T_FLOOR - 1, Z_IN + 1))
+        tray = tray.cut(cyl_z(x, y, PILOT / 2, -T_FLOOR - FOOT - 1, Z_IN + 1))
     for x, y, d in d9holes:
         tray = tray.cut(cyl_z(x, y, d / 2, -T_FLOOR - 1, 1))
     outline = rbox(xo0, xo1, yo0, yo1, -1, Z_TOP + 1, 3.0)
@@ -1165,6 +1166,22 @@ def concept_e():
     # floor (v0.97, user: the 1.65 strip left under it, held at one end only, goes)
     cover = cover.cut(box(ux - USBC_PLUG[0] / 2 - 0.3, u5 + USBC_PLUG[0] / 2 + 0.3, yi1 - 1, yo1 + 1,
                           -1, zc + USBC_PLUG[1] / 2 + 0.3))
+    # v0.99 (user): PC / CAM raised 0.8 on the floor's underside, by the USB-Cs' edge, 7 high, the strokes 1.2; the four
+    # feet (FOOT, the lugs' columns gone on down) keep them off the desk
+    TXT_Y, TXT_H, TXT_W, TXT_D = 47.5, 7.0, 1.2, 0.8
+    assert FOOT >= TXT_D + 0.5, 'the letters on the desk'
+    t_, m_ = TXT_H - TXT_W, TXT_H - 3.7 * TXT_W          # the bottoms of the top bar and of the middle one
+    GLYPH = {'P': (3, [(0, 1, 0, TXT_H), (0, 3, t_, TXT_H), (0, 3, m_, m_ + TXT_W), (2, 3, m_, TXT_H)]),
+             'C': (3, [(0, 1, 0, TXT_H), (0, 3, t_, TXT_H), (0, 3, 0, TXT_W)]),
+             'A': (3, [(0, 1, 0, TXT_H), (2, 3, 0, TXT_H), (0, 3, t_, TXT_H), (0, 3, m_, m_ + TXT_W)]),
+             'M': (5, [(0, 1, 0, TXT_H), (4, 5, 0, TXT_H), (0, 5, t_, TXT_H), (2, 3, m_, TXT_H)])}
+    for cx_, word in ((ux, 'PC'), (u5, 'CAM')):
+        u0 = cx_ + (sum(GLYPH[c][0] for c in word) + len(word) - 1) * TXT_W / 2   # (read from below: left is +x)
+        for c in word:
+            for a0, a1, b0, b1 in GLYPH[c][1]:
+                tray = tray.union(box(u0 - a1 * TXT_W, u0 - a0 * TXT_W, TXT_Y + b0, TXT_Y + b1,
+                                      -T_FLOOR - TXT_D, -T_FLOOR + 0.01))
+            u0 -= (GLYPH[c][0] + 1) * TXT_W
     # the cover's ribs (JLC3DP: against warping) under its roof, clear of J6 and the posts
     lr = rib_grid(xi0 + 0.5, CXR - 0.5, yi0 + 0.5, yi1 - 0.5, Z_IN - RIB_LID, Z_IN + 0.01,
                   [bb_xy(grove, 0.5)] + [(x - COL_R2 - 0.5, x + COL_R2 + 0.5, y - COL_R2 - 0.5, y + COL_R2 + 0.5) for x, y in holes] + [bb_xy(usb_r, 0.5), (bbx - 2.5, bbx + 2.5, bby - 2.5, bby + 2.5)])
@@ -1210,9 +1227,9 @@ def concept_e():
     bb = cover.val().BoundingBox()
     tb, cb = tray.val().BoundingBox(), cover.val().BoundingBox()   # (the lug's floor sticks out at the corner)
     size = (max(tb.xmax, cb.xmax) - min(tb.xmin, cb.xmin), max(tb.ymax, cb.ymax) - min(tb.ymin, cb.ymin),
-            max(Z_NFC + NFC_H, DB9_TOP) + T_FLOOR)
+            max(Z_NFC + NFC_H, DB9_TOP) + T_FLOOR + FOOT)
     print('e: the cover x %.1f..%.1f, its top %.1f over the floor; the NFC %.2f behind the antenna, %.2f off the DB9; '
-          'the DB9\'s tails %.2f over the desk' % (xo0, CXR, Z_TOP, ny0 - (cy0 + C6_ANT), d9_x0 - nx1, d9desk))
+          'the DB9\'s tails %.2f over the desk' % (xo0, CXR, Z_TOP, ny0 - (cy0 + C6_ANT), d9_x0 - nx1, d9desk + FOOT))
     view = [('shell', f'カバー(DB9 だけを避けたコの字、v0.97)。上から M2 × 10 なべタッピング 6 本: 基板の H1 / H2 の上の柱を通って基板ごと床のボスへ 2 本(頭は NFC の下)、四隅の外の耳(床とカバーで半分ずつ)へ 4 本。上に Unit NFC を高さ 1.6 の台 4 つに載せ、柱 2 本と M2 × {SCREW_NFC_B:g} で)', '#2b2f33', 0.45, 'shell', cover),
             ('c6', f'ESP32-C6-WROOM-1-N8(アンテナは手前、赤)。カバーで覆う', '#3a3f45', 1, 'mods', c6),
             ('ant', 'C6 のアンテナの位置(NFC はその後ろから)', '#d23c3c', 1, 'mods', ant),
